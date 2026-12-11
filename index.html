@@ -15,10 +15,10 @@
     --text: #f5faf6;
     --muted: #b3c9ba;
     --accent: #82e0ad;
-    --today-bg: rgba(130, 224, 173, 0.15);
-    --today-border: rgba(130, 224, 173, 0.88);
-    --now-bg: rgba(255, 214, 102, 0.34);
-    --now-border: #ffd666;
+    --today-bg: rgba(130, 224, 173, 0.14);
+    --today-border: rgba(130, 224, 173, 0.82);
+    --now-bg: rgba(255, 214, 102, 0.17);
+    --now-border: rgba(255, 214, 102, 0.78);
     --weekend-bg: rgba(255, 255, 255, 0.014);
     --weekend-border: rgba(255, 255, 255, 0.06);
   }
@@ -75,7 +75,6 @@
     margin-top: 2px;
   }
 
-  /* 第 15 週置中上方放大 */
   .week-center {
     text-align: center;
     font-size: 2.15rem;
@@ -89,28 +88,30 @@
     box-shadow: 0 0 18px rgba(130, 224, 173, 0.18);
   }
 
-  /* 右上角：月月日日時時分分 */
+  /* 右上角日期時間放大 */
   .clock-box {
     text-align: right;
-    font-size: 1.95rem;
+    font-size: 2.45rem;
     font-weight: 700;
     letter-spacing: 1px;
     color: #f5faf6;
     font-variant-numeric: tabular-nums;
+    line-height: 1.05;
   }
 
+  /* 節次欄加寬至 182px，週六週日縮窄至 0.52fr */
   .board {
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: 162px repeat(5, minmax(0, 1fr)) minmax(0, 0.72fr) minmax(0, 0.72fr);
+    grid-template-columns: 182px repeat(5, minmax(0, 1fr)) minmax(0, 0.52fr) minmax(0, 0.52fr);
     gap: 6px;
   }
 
   .weekday-grid {
     grid-column: 1 / span 6;
     display: grid;
-    grid-template-columns: 162px repeat(5, minmax(0, 1fr));
+    grid-template-columns: 182px repeat(5, minmax(0, 1fr));
     grid-template-rows: auto repeat(4, 1fr) 0.36fr repeat(4, 1fr);
     gap: 6px;
     min-height: 0;
@@ -129,17 +130,17 @@
   }
 
   .col-header.is-today {
-    background: rgba(130, 224, 173, 0.25);
+    background: rgba(130, 224, 173, 0.24);
     border: 2px solid var(--today-border);
     color: #ffffff;
-    box-shadow: 0 0 16px rgba(130, 224, 173, 0.32);
+    box-shadow: 0 0 14px rgba(130, 224, 173, 0.25);
   }
 
   .col-header .day-name { font-size: 1.24rem; line-height: 1.15; }
-  .col-header .day-date { font-size: 0.96rem; color: var(--muted); margin-top: 2px; }
+  /* 週一～週五下方日期放大 */
+  .col-header .day-date { font-size: 1.14rem; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
   .col-header.is-today .day-date { color: #d6ffea; font-weight: 700; }
 
-  /* 節次與時間放大 */
   .time-cell {
     display: flex;
     flex-direction: column;
@@ -150,7 +151,6 @@
     background: rgba(0, 0, 0, 0.28);
     border: 1px solid transparent;
     text-align: center;
-    transition: all 0.2s ease;
   }
 
   .time-cell .period {
@@ -166,18 +166,6 @@
     margin-top: 2px;
     line-height: 1.15;
     font-variant-numeric: tabular-nums;
-  }
-
-  /* 當下時間區間亮起 */
-  .time-cell.is-now-period {
-    background: var(--now-bg) !important;
-    border: 2px solid var(--now-border) !important;
-    box-shadow: 0 0 18px rgba(255, 214, 102, 0.45);
-  }
-
-  .time-cell.is-now-period .period,
-  .time-cell.is-now-period .range {
-    color: #fff7cf !important;
   }
 
   .cell {
@@ -200,16 +188,16 @@
 
   .cell.is-today-col {
     background: var(--today-bg);
-    border-left: 1px solid rgba(130, 224, 173, 0.42);
-    border-right: 1px solid rgba(130, 224, 173, 0.42);
+    border-left: 1px solid rgba(130, 224, 173, 0.38);
+    border-right: 1px solid rgba(130, 224, 173, 0.38);
   }
 
+  /* 當前節次：亮度稍微收斂 */
   .cell.is-now {
     background: var(--now-bg) !important;
-    border: 2.5px solid var(--now-border) !important;
-    color: #fff7cf !important;
-    box-shadow: 0 0 22px rgba(255, 214, 102, 0.65), inset 0 0 14px rgba(255, 214, 102, 0.32);
-    transform: scale(1.015);
+    border: 2px solid var(--now-border) !important;
+    color: #fff3bd !important;
+    box-shadow: 0 0 12px rgba(255, 214, 102, 0.28), inset 0 0 8px rgba(255, 214, 102, 0.14);
     z-index: 2;
   }
 
@@ -224,7 +212,7 @@
     border-radius: 14px;
     background: var(--weekend-bg);
     border: 1px solid var(--weekend-border);
-    padding: 8px 8px;
+    padding: 8px 6px;
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -234,8 +222,8 @@
   .weekend-col.is-today {
     opacity: 1 !important;
     background: var(--today-bg) !important;
-    border: 2.5px solid var(--today-border) !important;
-    box-shadow: 0 0 20px rgba(130, 224, 173, 0.35);
+    border: 2px solid var(--today-border) !important;
+    box-shadow: 0 0 14px rgba(130, 224, 173, 0.25);
   }
 
   .weekend-head {
@@ -248,20 +236,21 @@
   }
 
   .weekend-col.is-today .weekend-head {
-    background: rgba(130, 224, 173, 0.25);
+    background: rgba(130, 224, 173, 0.24);
   }
 
   .weekend-head .day-name {
-    font-size: 1.2rem;
+    font-size: 1.18rem;
     font-weight: 700;
     color: #c7d8cd;
     line-height: 1.15;
   }
 
   .weekend-head .day-date {
-    font-size: 0.96rem;
+    font-size: 1.06rem;
     color: var(--muted);
     margin-top: 2px;
+    font-variant-numeric: tabular-nums;
   }
 
   .weekend-body {
@@ -275,8 +264,8 @@
 
   .weekend-item {
     border-radius: 10px;
-    padding: 9px 10px;
-    font-size: 1.12rem;
+    padding: 8px 7px;
+    font-size: 1.06rem;
     font-weight: 700;
     line-height: 1.25;
     border: 1px solid transparent;
@@ -476,7 +465,7 @@ function renderWeekData(weekData, sourceLabel) {
 
   const corner = document.createElement("div");
   corner.className = "col-header";
-  corner.innerHTML = `<div class="day-name">節次</div><div class="day-date">起訖時間</div>`;
+  corner.innerHTML = `<div class="day-name">節次</div>`;
   wg.appendChild(corner);
 
   weekdayDays.forEach(d => {
@@ -493,7 +482,7 @@ function renderWeekData(weekData, sourceLabel) {
     const rangeText = formatTimeRange(p.pTime);
 
     const tEl = document.createElement("div");
-    tEl.className = "time-cell" + (isNoon ? " noon-row" : "") + (nowPeriod ? " is-now-period" : "");
+    tEl.className = "time-cell" + (isNoon ? " noon-row" : "");
     tEl.innerHTML = `<div class="period">${p.pName}</div>${rangeText ? `<div class="range">${rangeText}</div>` : ""}`;
     wg.appendChild(tEl);
 
