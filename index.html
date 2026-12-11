@@ -550,6 +550,36 @@ const FALLBACK_WEEK = {
   ]
 };
 
+const CUSTOM_WEEK_PRESETS = {
+  19: {
+    weekNum: 19,
+    weekLabel: "A週",
+    weekNumText: "第 19 週",
+    hoursText: "11",
+    days: [
+      { dayLabel: "週一", dateLabel: "1/4", dateObj: new Date(2027, 0, 4) },
+      { dayLabel: "週二", dateLabel: "1/5", dateObj: new Date(2027, 0, 5) },
+      { dayLabel: "週三", dateLabel: "1/6", dateObj: new Date(2027, 0, 6) },
+      { dayLabel: "週四", dateLabel: "1/7", dateObj: new Date(2027, 0, 7) },
+      { dayLabel: "週五", dateLabel: "1/8", dateObj: new Date(2027, 0, 8) },
+      { dayLabel: "週六", dateLabel: "1/9", dateObj: new Date(2027, 0, 9) },
+      { dayLabel: "週日", dateLabel: "1/10", dateObj: new Date(2027, 0, 10) }
+    ],
+    periods: [
+      { pName: "第一節", pTime: "8:00\n8:50", cells: ["", "", "", "", "", "", ""] },
+      { pName: "第二節", pTime: "9:00\n9:50", cells: ["", "310\n物理", "", "", "手語", "", ""] },
+      { pName: "第三節", pTime: "10:00\n10:50", cells: ["", "307\n物理", "310\n物理", "多元\n科普讀寫", "", "", ""] },
+      { pName: "第四節", pTime: "11:00\n11:50", cells: ["", "", "307\n物理", "多元\n科普讀寫", "學測準備", "", ""] },
+      { pName: "午休時間", pTime: "", cells: ["", "", "", "", "", "", ""] },
+      { pName: "第五節", pTime: "13:00\n13:50", cells: ["310\n物理", "", "客語文", "", "307\n物理", "", ""] },
+      { pName: "第六節", pTime: "14:10\n15:00", cells: ["", "", "", "", "", "", ""] },
+      { pName: "第七節", pTime: "15:10\n16:00", cells: ["", "", "", "", "", "", ""] },
+      { pName: "課後", pTime: "16:00\n17:00", cells: ["", "", "", "", "", "", ""] },
+      { pName: "課後下一列", pTime: "", isAfterExtra: true, cells: ["", "", "", "", "#18:00\n昇恆昌吃飯", "", ""] }
+    ]
+  }
+};
+
 const hourHand = document.getElementById("hourHand");
 const minuteHand = document.getElementById("minuteHand");
 const secondHand = document.getElementById("secondHand");
@@ -581,6 +611,15 @@ function getMonday(d) {
 }
 
 function buildShiftedWeek(baseWeek, targetWeekNum) {
+  if (CUSTOM_WEEK_PRESETS[targetWeekNum]) {
+    const preset = CUSTOM_WEEK_PRESETS[targetWeekNum];
+    return {
+      ...preset,
+      days: preset.days.map(d => ({ ...d })),
+      periods: preset.periods.map(p => ({ ...p, cells: [...p.cells] }))
+    };
+  }
+
   const baseNum = baseWeek.weekNum || 15;
   const deltaWeeks = targetWeekNum - baseNum;
   const baseMonday = getMonday(baseWeek.days[0].dateObj);
@@ -658,7 +697,7 @@ function parseCSV(text) {
 }
 
 function parseMD(mdStr) {
-  const m = mdStr && mdStr.match(/^(\d{1,2})\/(\d{1,2})$/);
+  const m = mdStr && String(mdStr).trim().match(/^(\d{1,2})\/(\d{1,2})$/);
   if (!m) return null;
   const month = parseInt(m[1], 10);
   const day = parseInt(m[2], 10);
@@ -691,11 +730,31 @@ function isCurrentPeriod(timeRangeStr, now) {
   return curMins >= (sh * 60 + sm) && curMins <= (eh * 60 + em);
 }
 
+function findWeekNumInWindow(rows, centerRow, startCol) {
+  const candidatesRows = [centerRow - 1, centerRow - 2, centerRow - 3, centerRow + 1];
+  for (const r of candidatesRows) {
+    if (r < 0 || r >= rows.length) continue;
+    const rowCells = rows[r] || [];
+    for (let c = Math.max(0, startCol - 2); c <= Math.min(rowCells.length - 1, startCol + 6); c++) {
+      const val = String(rowCells[c] || "").trim();
+      if (!val) continue;
+      if ((val.includes("第") && val.includes("週")) || /^\d{1,2}$/.test(val)) {
+        const num = extractWeekNumber(val);
+        if (num && num >= 1 && num <= 53) {
+          return { weekNum: num, weekNumText: val.includes("第") ? val : `第 ${num} 週` };
+        }
+      }
+    }
+  }
+  return null;
+}
+
 function getAllWeekBlocksFromRows(rows) {
   const blocks = [];
   for (let r = 0; r < rows.length - 1; r++) {
-    const aCol = rows[r].indexOf("A週");
-    const bCol = rows[r].indexOf("B週");
+    const trimmedRow = (rows[r] || []).map(v => String(v || "").trim());
+    const aCol = trimmedRow.indexOf("A週");
+    const bCol = trimmedRow.indexOf("B週");
     if (aCol === -1 && bCol === -1) continue;
 
     const candidates = [];
@@ -703,27 +762,24 @@ function getAllWeekBlocksFromRows(rows) {
     if (bCol !== -1) candidates.push({ label: "B週", startCol: bCol });
 
     for (const cand of candidates) {
-      const metaRow = rows[r - 1] || [];
-      const weekNumText = metaRow.find(cell => cell.includes("第") && cell.includes("週")) || "";
-      const blockWeekNum = extractWeekNumber(weekNumText);
-
+      const weekInfo = findWeekNumInWindow(rows, r, cand.startCol);
       const days = [];
-      for (let c = cand.startCol + 1; c < rows[r].length; c++) {
-        const dayLabel = rows[r][c];
-        const dateLabel = rows[r + 1] ? rows[r + 1][c] : "";
+      for (let c = cand.startCol + 1; c < (rows[r] || []).length; c++) {
+        const dayLabel = String((rows[r] || [])[c] || "").trim();
+        const dateLabel = rows[r + 1] ? String(rows[r + 1][c] || "").trim() : "";
         if (!dayLabel || !dayLabel.startsWith("週")) break;
         const parsedDate = parseMD(dateLabel);
         if (parsedDate) {
           days.push({ col: c, dayLabel, dateLabel, dateObj: parsedDate });
         }
       }
-      if (days.length > 0 && blockWeekNum) {
+      if (days.length > 0 && weekInfo) {
         blocks.push({
           headerRow: r,
           ...cand,
           days: ensureSevenDays(days, getMonday(days[0].dateObj)),
-          weekNum: blockWeekNum,
-          weekNumText
+          weekNum: weekInfo.weekNum,
+          weekNumText: weekInfo.weekNumText
         });
       }
     }
@@ -741,26 +797,41 @@ function findWeekBlockFromRows(rows, options) {
 
 function buildWeekDataFromBlock(rows, block) {
   const metaRow = rows[block.headerRow - 1] || [];
-  const hoursText = metaRow[block.startCol + 1] || "";
-  const periods = [];
+  let hoursText = String(metaRow[block.startCol + 1] || "").trim();
+  if (!hoursText) {
+    for (let r = Math.max(0, block.headerRow - 3); r < rows.length; r++) {
+      const rowCells = rows[r] || [];
+      const idx = rowCells.findIndex(v => String(v || "").trim().includes("本週鐘點"));
+      if (idx !== -1 && Math.abs(idx - block.startCol) <= 4) {
+        hoursText = String(rowCells[idx + 1] || "").trim();
+        break;
+      }
+    }
+  }
 
+  const periods = [];
   for (let r = block.headerRow + 2; r < rows.length; r++) {
     const rowCells = rows[r] || [];
-    const pName = (rowCells[block.startCol] || "").trim();
-    const pTime = (rowCells[block.startCol + 1] || "").trim();
-    const cells = block.days.map(d => (d.col >= 0 ? (rowCells[d.col] || "").trim() : ""));
+    const trimmedRow = rowCells.map(v => String(v || "").trim());
+    if (trimmedRow.includes("A週") || trimmedRow.includes("B週")) break;
+
+    const pName = String(rowCells[block.startCol] || "").trim();
+    const pTime = String(rowCells[block.startCol + 1] || "").trim();
+    const cells = block.days.map(d => (d.col >= 0 ? String(rowCells[d.col] || "").trim() : ""));
     const hasAnyCell = cells.some(Boolean);
 
-    if (pName.includes("本週鐘點") || pName.includes("週次") || pName === "A週" || pName === "B週") break;
+    if (pName.includes("本週鐘點") || pName.includes("週次")) break;
 
     const prevWasAfter = periods.length > 0 && periods[periods.length - 1].pName.includes("課後") && !periods[periods.length - 1].isAfterExtra;
     const isAfterExtra = prevWasAfter || pName.includes("課後延伸") || pName.includes("課後下一列") || pName.includes("往下一欄");
 
-    if (!pName && !pTime && !hasAnyCell && !prevWasAfter) {
-      // 若再往下幾列還有本週的資料或課後列，先跳過純空列；若已到其他週或檔尾就結束
-      const lookAheadHasData = rows.slice(r + 1, r + 4).some(nextRow => {
-        const nName = (nextRow[block.startCol] || "").trim();
-        const nCells = block.days.map(d => (d.col >= 0 ? (nextRow[d.col] || "").trim() : ""));
+    if (!pName && !pTime && !hasAnyCell) {
+      if (prevWasAfter) continue;
+      const lookAheadHasData = rows.slice(r + 1, r + 5).some(nextRow => {
+        const nTrim = (nextRow || []).map(v => String(v || "").trim());
+        if (nTrim.includes("A週") || nTrim.includes("B週")) return false;
+        const nName = String((nextRow || [])[block.startCol] || "").trim();
+        const nCells = block.days.map(d => (d.col >= 0 ? String((nextRow || [])[d.col] || "").trim() : ""));
         return nCells.some(Boolean) && !nName.includes("本週鐘點") && !nName.includes("週次");
       });
       if (lookAheadHasData) continue;
