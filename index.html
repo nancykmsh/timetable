@@ -262,7 +262,7 @@
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: 122px 126px repeat(5, minmax(0, 1fr)) minmax(0, 0.52fr) minmax(0, 0.52fr);
+    grid-template-columns: 122px 126px repeat(5, minmax(0, 1fr)) minmax(0, 0.56fr) minmax(0, 0.56fr);
     gap: 5px;
   }
 
@@ -277,14 +277,17 @@
 
   .col-header {
     text-align: center;
-    padding: 6px 6px;
+    padding: 8px 8px;
     border-radius: 11px;
     background: rgba(255, 255, 255, 0.045);
     border: 1px solid transparent;
     font-weight: 700;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    align-items: baseline;
     justify-content: center;
+    gap: 8px;
+    white-space: nowrap;
   }
 
   .week-slot-head {
@@ -295,6 +298,7 @@
     font-size: 1.78rem;
     font-weight: 700;
     letter-spacing: 1.5px;
+    align-items: center;
   }
 
   .col-header.is-today {
@@ -304,9 +308,24 @@
     box-shadow: 0 0 14px rgba(130, 224, 173, 0.25);
   }
 
-  .col-header .day-name { font-size: 1.32rem; line-height: 1.15; }
-  .col-header .day-date { font-size: 1.18rem; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
-  .col-header.is-today .day-date { color: #d6ffea; font-weight: 700; }
+  .col-header .day-name {
+    font-size: 1.34rem;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+
+  .col-header .day-date {
+    font-size: 1.34rem;
+    line-height: 1.15;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .col-header.is-today .day-date {
+    color: #ffffff;
+    font-weight: 700;
+  }
 
   .period-cell {
     display: flex;
@@ -417,11 +436,17 @@
 
   .weekend-head {
     text-align: center;
-    padding: 6px 4px;
+    padding: 8px 4px;
     border-radius: 11px;
     background: rgba(255, 255, 255, 0.025);
     margin-bottom: 10px;
     flex-shrink: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
   }
 
   .weekend-col.is-today .weekend-head {
@@ -429,17 +454,20 @@
   }
 
   .weekend-head .day-name {
-    font-size: 1.24rem;
+    font-size: 1.14rem;
     font-weight: 700;
-    color: #c7d8cd;
+    color: #e4f0e8;
     line-height: 1.15;
+    white-space: nowrap;
   }
 
   .weekend-head .day-date {
-    font-size: 1.12rem;
-    color: var(--muted);
-    margin-top: 2px;
+    font-size: 1.14rem;
+    font-weight: 700;
+    color: #e4f0e8;
+    line-height: 1.15;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   .weekend-body {
@@ -1004,7 +1032,7 @@ function renderWeekData(weekData) {
     const isToday = d.dateLabel === todayStr;
     const el = document.createElement("div");
     el.className = "col-header" + (isToday ? " is-today" : "");
-    el.innerHTML = `<div class="day-name">${d.dayLabel}</div><div class="day-date">${d.dateLabel}</div>`;
+    el.innerHTML = `<span class="day-name">${d.dayLabel}</span><span class="day-date">${d.dateLabel}</span>`;
     wg.appendChild(el);
   });
 
@@ -1075,7 +1103,7 @@ function renderWeekData(weekData) {
 
     const head = document.createElement("div");
     head.className = "weekend-head";
-    head.innerHTML = `<div class="day-name">${d.dayLabel}</div><div class="day-date">${d.dateLabel}</div>`;
+    head.innerHTML = `<span class="day-name">${d.dayLabel}</span><span class="day-date">${d.dateLabel}</span>`;
     wCol.appendChild(head);
 
     const body = document.createElement("div");
