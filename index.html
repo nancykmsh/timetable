@@ -747,20 +747,30 @@ function buildWeekDataFromBlock(rows, block) {
   for (let r = block.headerRow + 2; r < rows.length; r++) {
     const rowCells = rows[r] || [];
     const pName = (rowCells[block.startCol] || "").trim();
-    if (pName.includes("本週鐘點") || pName.includes("週次")) break;
-
     const pTime = (rowCells[block.startCol + 1] || "").trim();
     const cells = block.days.map(d => (d.col >= 0 ? (rowCells[d.col] || "").trim() : ""));
     const hasAnyCell = cells.some(Boolean);
+
+    if (pName.includes("本週鐘點") || pName.includes("週次") || pName === "A週" || pName === "B週") break;
+
     const prevWasAfter = periods.length > 0 && periods[periods.length - 1].pName.includes("課後") && !periods[periods.length - 1].isAfterExtra;
-
-    if (!pName && !pTime && !hasAnyCell && !prevWasAfter) break;
-
     const isAfterExtra = prevWasAfter || pName.includes("課後延伸") || pName.includes("課後下一列") || pName.includes("往下一欄");
+
+    if (!pName && !pTime && !hasAnyCell && !prevWasAfter) {
+      // 若再往下幾列還有本週的資料或課後列，先跳過純空列；若已到其他週或檔尾就結束
+      const lookAheadHasData = rows.slice(r + 1, r + 4).some(nextRow => {
+        const nName = (nextRow[block.startCol] || "").trim();
+        const nCells = block.days.map(d => (d.col >= 0 ? (nextRow[d.col] || "").trim() : ""));
+        return nCells.some(Boolean) && !nName.includes("本週鐘點") && !nName.includes("週次");
+      });
+      if (lookAheadHasData) continue;
+      break;
+    }
+
     periods.push({
-      pName: isAfterExtra ? (pName || "課後下一列") : pName,
+      pName: isAfterExtra ? (pName || "課後下一列") : (pName || "課後下一列"),
       pTime,
-      isAfterExtra,
+      isAfterExtra: isAfterExtra || (!pName && periods.length >= 8),
       cells
     });
   }
