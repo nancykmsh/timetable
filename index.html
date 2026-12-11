@@ -15,6 +15,7 @@
     --text: #f5faf6;
     --muted: #b3c9ba;
     --accent: #82e0ad;
+    --clock-gold: #ffd666;
     --today-bg: rgba(130, 224, 173, 0.14);
     --today-border: rgba(130, 224, 173, 0.82);
     --now-bg: rgba(255, 214, 102, 0.17);
@@ -75,18 +76,86 @@
     margin-top: 2px;
   }
 
-  /* 中間改為顯示日期時間 */
+  /* 中上方：日期時間 + 類比小時鐘 */
+  .clock-center-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: rgba(255, 214, 102, 0.12);
+    border: 1.5px solid rgba(255, 214, 102, 0.5);
+    border-radius: 18px;
+    padding: 5px 22px;
+    box-shadow: 0 0 22px rgba(255, 214, 102, 0.2);
+  }
+
   .clock-center {
     text-align: center;
-    font-size: 2.35rem;
+    font-size: 2.65rem;
     font-weight: 700;
-    letter-spacing: 1px;
-    color: #f5faf6;
+    letter-spacing: 1.5px;
+    color: var(--clock-gold);
+    text-shadow: 0 2px 12px rgba(255, 214, 102, 0.3);
     font-variant-numeric: tabular-nums;
     line-height: 1.05;
   }
 
-  /* 右側改為顯示週次 */
+  #analogClock {
+    --clock-size: 56px;
+    width: var(--clock-size);
+    height: var(--clock-size);
+    border: 2.5px solid var(--clock-gold);
+    border-radius: 50%;
+    position: relative;
+    flex-shrink: 0;
+    background: rgba(12, 20, 15, 0.55);
+    box-shadow: inset 0 0 8px rgba(255, 214, 102, 0.15);
+  }
+
+  #analogClock::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--clock-gold);
+    transform: translate(-50%, -50%);
+    z-index: 4;
+  }
+
+  .hand {
+    position: absolute;
+    bottom: 50%;
+    left: 50%;
+    transform-origin: bottom center;
+    border-radius: 999px;
+    transform: translateX(-50%) rotate(0deg);
+  }
+
+  .hour-hand {
+    width: 3.2px;
+    height: 28%;
+    background: var(--clock-gold);
+    z-index: 1;
+  }
+
+  .minute-hand {
+    width: 2.4px;
+    height: 39%;
+    background: #ffe79e;
+    z-index: 2;
+  }
+
+  .second-hand {
+    width: 1.6px;
+    height: 45%;
+    background: #ff8a65;
+    opacity: 0.95;
+    z-index: 3;
+  }
+
   .week-right {
     justify-self: end;
     text-align: center;
@@ -319,7 +388,16 @@
       <h1 id="weekTitle">本週課表</h1>
       <div class="sub" id="weekSub">115 學年度上學期 · 國立金門高級中學</div>
     </div>
-    <div class="clock-center" id="clockCenter">--/-- --:--</div>
+
+    <div class="clock-center-wrap">
+      <div class="clock-center" id="clockCenter">--/-- --:--</div>
+      <div id="analogClock" aria-label="類比時鐘">
+        <div class="hand hour-hand" id="hourHand"></div>
+        <div class="hand minute-hand" id="minuteHand"></div>
+        <div class="hand second-hand" id="secondHand"></div>
+      </div>
+    </div>
+
     <div class="week-right" id="weekRight">第 15 週</div>
   </div>
   <div id="scheduleRoot" class="board"></div>
@@ -354,6 +432,12 @@ const FALLBACK_WEEK = {
     { pName: "課後", pTime: "16:00–17:00", cells: ["", "@皮拉提斯", "", "#晚自習", "", "", ""] }
   ]
 };
+
+const hourHand = document.getElementById("hourHand");
+const minuteHand = document.getElementById("minuteHand");
+const secondHand = document.getElementById("secondHand");
+const clockCenterEl = document.getElementById("clockCenter");
+let lastClockText = "";
 
 function formatTimeRange(pTime) {
   if (!pTime) return "";
@@ -611,17 +695,33 @@ async function loadSchedule() {
   }
 }
 
-function updateClock() {
+function updateClockFrame() {
   const now = new Date();
   const MM = String(now.getMonth() + 1).padStart(2, "0");
   const DD = String(now.getDate()).padStart(2, "0");
-  const hh = String(now.getHours()).padStart(2, "0");
-  const mm = String(now.getMinutes()).padStart(2, "0");
-  document.getElementById("clockCenter").textContent = `${MM}/${DD} ${hh}:${mm}`;
+  const hours = now.getHours();
+  const minutes = now.getMinutes();
+  const seconds = now.getSeconds();
+  const milliseconds = now.getMilliseconds();
+
+  const nextClockText = `${MM}/${DD} ${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+  if (nextClockText !== lastClockText) {
+    lastClockText = nextClockText;
+    clockCenterEl.textContent = nextClockText;
+  }
+
+  const preciseSeconds = seconds + milliseconds / 1000;
+  const preciseMinutes = minutes + preciseSeconds / 60;
+  const preciseHours = (hours % 12) + preciseMinutes / 60;
+
+  secondHand.style.transform = `translateX(-50%) rotate(${(preciseSeconds / 60) * 360}deg)`;
+  minuteHand.style.transform = `translateX(-50%) rotate(${(preciseMinutes / 60) * 360}deg)`;
+  hourHand.style.transform = `translateX(-50%) rotate(${(preciseHours / 12) * 360}deg)`;
+
+  requestAnimationFrame(updateClockFrame);
 }
 
-updateClock();
-setInterval(updateClock, 15000);
+requestAnimationFrame(updateClockFrame);
 loadSchedule();
 setInterval(loadSchedule, 30 * 60 * 1000);
 </script>
