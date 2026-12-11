@@ -58,7 +58,7 @@
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
     gap: 16px;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
     padding: 4px 2px 6px 2px;
     border-bottom: none;
     flex-shrink: 0;
@@ -156,31 +156,73 @@
     z-index: 3;
   }
 
-  .week-right {
+  /* 右上週次：可點擊自訂切換 */
+  .week-right-area {
     justify-self: end;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+  }
+
+  .week-right {
     text-align: right;
     font-size: 2.15rem;
     font-weight: 700;
     letter-spacing: 2px;
     color: var(--text);
-    padding: 4px 8px;
+    padding: 2px 8px;
     line-height: 1.15;
+    cursor: pointer;
+    border-radius: 10px;
+    transition: color 0.2s ease, background 0.2s ease;
+  }
+
+  .week-right:hover {
+    color: var(--accent);
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .week-right.is-custom {
+    color: var(--clock-gold);
+  }
+
+  .week-input {
+    width: 130px;
+    font-size: 1.65rem;
+    font-weight: 700;
+    font-family: inherit;
+    color: var(--clock-gold);
+    background: rgba(12, 20, 15, 0.9);
+    border: 1.5px solid rgba(242, 207, 126, 0.7);
+    border-radius: 10px;
+    padding: 2px 10px;
+    text-align: center;
+    outline: none;
+    display: none;
+  }
+
+  .week-hint {
+    font-size: 0.78rem;
+    color: var(--muted);
+    opacity: 0.82;
+    padding-right: 8px;
   }
 
   .board {
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: 112px 116px repeat(5, minmax(0, 1fr)) minmax(0, 0.52fr) minmax(0, 0.52fr);
+    grid-template-columns: 110px 114px repeat(5, minmax(0, 1fr)) minmax(0, 0.52fr) minmax(0, 0.52fr);
     gap: 5px;
   }
 
-  /* 節次與時間分兩欄，底色與課程格一致 */
+  /* 節次與時間分兩欄 + 課後下一列（共 10 列：表頭 + 4節 + 午休 + 3節 + 課後 + 課後下一欄） */
   .weekday-grid {
     grid-column: 1 / span 7;
     display: grid;
-    grid-template-columns: 112px 116px repeat(5, minmax(0, 1fr));
-    grid-template-rows: auto repeat(4, 0.86fr) 0.34fr repeat(4, 0.86fr);
+    grid-template-columns: 110px 114px repeat(5, minmax(0, 1fr));
+    grid-template-rows: auto repeat(4, 0.82fr) 0.28fr repeat(4, 0.82fr);
     gap: 5px;
     min-height: 0;
   }
@@ -208,15 +250,15 @@
   .col-header .day-date { font-size: 1.14rem; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
   .col-header.is-today .day-date { color: #d6ffea; font-weight: 700; }
 
+  /* 節次與時間不用淡色框框 */
   .period-cell {
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
     padding: 2px 6px;
-    border-radius: 11px;
-    background: var(--cell-bg);
-    border: 1px solid transparent;
+    background: transparent;
+    border: none;
     text-align: center;
     font-weight: 700;
     font-size: 1.22rem;
@@ -229,9 +271,8 @@
     justify-content: center;
     align-items: center;
     padding: 2px 6px;
-    border-radius: 11px;
-    background: var(--cell-bg);
-    border: 1px solid transparent;
+    background: transparent;
+    border: none;
     text-align: center;
     font-weight: 700;
     font-size: 1.12rem;
@@ -243,6 +284,8 @@
 
   .noon-span {
     grid-column: 1 / span 2;
+    background: transparent !important;
+    border: none !important;
   }
 
   .cell {
@@ -277,11 +320,24 @@
     z-index: 2;
   }
 
+  /* 課後往下一列：平時空著像背景，有事才浮現框框 */
+  .cell.after-extra.is-empty {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    box-shadow: none !important;
+  }
+
+  .cell.after-extra.has-event {
+    border-width: 1px;
+  }
+
   .noon-row {
     padding: 1px 6px;
-    font-size: 1.06rem;
+    font-size: 1.04rem;
     color: var(--muted);
     font-weight: 700;
+    background: transparent;
+    border: none;
   }
 
   .weekend-col {
@@ -406,7 +462,11 @@
       </div>
     </div>
 
-    <div class="week-right" id="weekRight">第 15 週</div>
+    <div class="week-right-area">
+      <div class="week-right" id="weekRight" title="點擊自訂週次">第 15 週</div>
+      <input type="text" class="week-input" id="weekInput" placeholder="輸入週次" aria-label="自訂週次">
+      <div class="week-hint" id="weekHint">點擊可改週次</div>
+    </div>
   </div>
   <div id="scheduleRoot" class="board"></div>
   <div class="source-note" id="sourceNote">資料同步中...</div>
@@ -416,6 +476,7 @@
 const CSV_URL = "";
 
 const FALLBACK_WEEK = {
+  weekNum: 15,
   weekLabel: "A週",
   weekNumText: "第 15 週",
   hoursText: "10",
@@ -437,7 +498,8 @@ const FALLBACK_WEEK = {
     { pName: "第五節", pTime: "13:00\n13:50", cells: ["310\n物理", "", "客語文", "", "#13:30", "", ""] },
     { pName: "第六節", pTime: "14:10\n15:00", cells: ["", "", "", "", "#充實填報\n線上會議", "", ""] },
     { pName: "第七節", pTime: "15:10\n16:00", cells: ["", "", "", "", "#15:30", "", ""] },
-    { pName: "課後", pTime: "16:00\n17:00", cells: ["", "@皮拉提斯", "", "#晚自習", "", "", ""] }
+    { pName: "課後", pTime: "16:00\n17:00", cells: ["", "@皮拉提斯", "", "#晚自習", "", "", ""] },
+    { pName: "課後延伸", pTime: "", isAfterExtra: true, cells: ["", "", "", "", "", "", ""] }
   ]
 };
 
@@ -445,7 +507,59 @@ const hourHand = document.getElementById("hourHand");
 const minuteHand = document.getElementById("minuteHand");
 const secondHand = document.getElementById("secondHand");
 const clockCenterEl = document.getElementById("clockCenter");
+const weekRightEl = document.getElementById("weekRight");
+const weekInputEl = document.getElementById("weekInput");
+const weekHintEl = document.getElementById("weekHint");
+
 let lastClockText = "";
+let parsedCsvRows = null;
+let lastSyncLabel = "使用內建本週課表資料（12/7 – 12/13）";
+let customWeekNum = null;
+let revertTimer = null;
+
+function extractWeekNumber(text) {
+  if (!text) return null;
+  const m = String(text).match(/(\d+)/);
+  return m ? parseInt(m[1], 10) : null;
+}
+
+function getMonday(d) {
+  const date = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const day = date.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  date.setDate(date.getDate() + diff);
+  return date;
+}
+
+function buildShiftedWeek(baseWeek, targetWeekNum) {
+  const baseNum = baseWeek.weekNum || 15;
+  const deltaWeeks = targetWeekNum - baseNum;
+  const baseMonday = getMonday(baseWeek.days[0].dateObj);
+  const shiftedMonday = new Date(baseMonday.getFullYear(), baseMonday.getMonth(), baseMonday.getDate() + deltaWeeks * 7);
+  const names = ["週一", "週二", "週三", "週四", "週五", "週六", "週日"];
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const dObj = new Date(shiftedMonday.getFullYear(), shiftedMonday.getMonth(), shiftedMonday.getDate() + i);
+    days.push({
+      col: -1,
+      dayLabel: names[i],
+      dateLabel: `${dObj.getMonth() + 1}/${dObj.getDate()}`,
+      dateObj: dObj
+    });
+  }
+  const weekLabel = Math.abs(deltaWeeks) % 2 === 1
+    ? (baseWeek.weekLabel === "A週" ? "B週" : "A週")
+    : baseWeek.weekLabel;
+
+  return {
+    weekNum: targetWeekNum,
+    weekLabel,
+    weekNumText: `第 ${targetWeekNum} 週`,
+    hoursText: baseWeek.hoursText,
+    days,
+    periods: baseWeek.periods.map(p => ({ ...p, cells: [...p.cells] }))
+  };
+}
 
 function formatTwoLineTime(pTime) {
   if (!pTime) return "";
@@ -503,14 +617,6 @@ function parseMD(mdStr) {
   return new Date(year, month - 1, day);
 }
 
-function getMonday(d) {
-  const date = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const day = date.getDay();
-  const diff = day === 0 ? -6 : 1 - day;
-  date.setDate(date.getDate() + diff);
-  return date;
-}
-
 function classifyCell(text) {
   if (!text) return "";
   if (text.startsWith("-")) return "tag-cancelled";
@@ -536,6 +642,79 @@ function isCurrentPeriod(timeRangeStr, now) {
   return curMins >= (sh * 60 + sm) && curMins <= (eh * 60 + em);
 }
 
+function findWeekBlockFromRows(rows, options) {
+  for (let r = 0; r < rows.length - 1; r++) {
+    const aCol = rows[r].indexOf("A週");
+    const bCol = rows[r].indexOf("B週");
+    if (aCol === -1 && bCol === -1) continue;
+
+    const candidates = [];
+    if (aCol !== -1) candidates.push({ label: "A週", startCol: aCol });
+    if (bCol !== -1) candidates.push({ label: "B週", startCol: bCol });
+
+    for (const cand of candidates) {
+      const metaRow = rows[r - 1] || [];
+      const weekNumText = metaRow.find(cell => cell.includes("第") && cell.includes("週")) || "";
+      const blockWeekNum = extractWeekNumber(weekNumText);
+
+      const days = [];
+      for (let c = cand.startCol + 1; c < rows[r].length; c++) {
+        const dayLabel = rows[r][c];
+        const dateLabel = rows[r + 1] ? rows[r + 1][c] : "";
+        if (!dayLabel || !dayLabel.startsWith("週")) break;
+        const parsedDate = parseMD(dateLabel);
+        if (parsedDate) {
+          days.push({ col: c, dayLabel, dateLabel, dateObj: parsedDate });
+        }
+      }
+
+      if (days.length === 0) continue;
+
+      if (options.targetWeekNum !== null && blockWeekNum === options.targetWeekNum) {
+        return { headerRow: r, ...cand, days: ensureSevenDays(days, getMonday(days[0].dateObj)), weekNum: blockWeekNum, weekNumText };
+      }
+
+      if (options.targetWeekNum === null && getMonday(days[0].dateObj).getTime() === options.todayMonday.getTime()) {
+        return { headerRow: r, ...cand, days: ensureSevenDays(days, options.todayMonday), weekNum: blockWeekNum || 15, weekNumText };
+      }
+    }
+  }
+  return null;
+}
+
+function buildWeekDataFromBlock(rows, block) {
+  const metaRow = rows[block.headerRow - 1] || [];
+  const hoursText = metaRow[block.startCol + 1] || "";
+  const periods = [];
+
+  for (let r = block.headerRow + 2; r < rows.length; r++) {
+    const pName = rows[r][block.startCol];
+    if (!pName || pName.includes("本週鐘點")) break;
+    const pTime = rows[r][block.startCol + 1] || "";
+    const cells = block.days.map(d => (d.col >= 0 ? (rows[r][d.col] || "") : ""));
+    periods.push({
+      pName,
+      pTime,
+      isAfterExtra: pName.includes("課後延伸") || pName.includes("往下一欄"),
+      cells
+    });
+  }
+
+  const hasAfterExtra = periods.some(p => p.isAfterExtra);
+  if (!hasAfterExtra) {
+    periods.push({ pName: "課後延伸", pTime: "", isAfterExtra: true, cells: ["", "", "", "", "", "", ""] });
+  }
+
+  return {
+    weekNum: block.weekNum || 15,
+    weekLabel: block.label,
+    weekNumText: block.weekNumText || `第 ${block.weekNum || 15} 週`,
+    hoursText,
+    days: block.days,
+    periods
+  };
+}
+
 function renderWeekData(weekData, sourceLabel) {
   const today = new Date();
   const todayStr = `${today.getMonth() + 1}/${today.getDate()}`;
@@ -545,8 +724,9 @@ function renderWeekData(weekData, sourceLabel) {
   document.getElementById("weekTitle").textContent = weekData.weekLabel || "A週";
   document.getElementById("weekSub").textContent =
     `${firstDay} – ${lastDay}${weekData.hoursText ? " · 本週鐘點：" + weekData.hoursText + " 節" : ""}`;
-  document.getElementById("weekRight").textContent =
-    weekData.weekNumText || "本週";
+  weekRightEl.textContent = weekData.weekNumText || `第 ${weekData.weekNum || 15} 週`;
+  weekRightEl.classList.toggle("is-custom", customWeekNum !== null);
+  weekHintEl.textContent = customWeekNum !== null ? "自訂檢視中（1分鐘無動作回當週）" : "點擊可改週次";
   document.getElementById("sourceNote").textContent = sourceLabel;
 
   const root = document.getElementById("scheduleRoot");
@@ -576,6 +756,7 @@ function renderWeekData(weekData, sourceLabel) {
 
   weekData.periods.forEach(p => {
     const isNoon = p.pName.includes("午休");
+    const isAfterExtra = Boolean(p.isAfterExtra);
     const nowPeriod = isCurrentPeriod(p.pTime, today);
     const twoLineTime = formatTwoLineTime(p.pTime);
 
@@ -584,6 +765,16 @@ function renderWeekData(weekData, sourceLabel) {
       noonLabel.className = "cell noon-row noon-span";
       noonLabel.textContent = p.pName;
       wg.appendChild(noonLabel);
+    } else if (isAfterExtra) {
+      const emptyLeft = document.createElement("div");
+      emptyLeft.className = "period-cell";
+      emptyLeft.textContent = "";
+      wg.appendChild(emptyLeft);
+
+      const emptyMid = document.createElement("div");
+      emptyMid.className = "time-range-cell";
+      emptyMid.textContent = "";
+      wg.appendChild(emptyMid);
     } else {
       const pEl = document.createElement("div");
       pEl.className = "period-cell";
@@ -598,14 +789,19 @@ function renderWeekData(weekData, sourceLabel) {
 
     weekdayDays.forEach((d, idx) => {
       const isToday = d.dateLabel === todayStr;
-      const rawVal = p.cells[idx] || "";
+      const rawVal = (p.cells[idx] || "").trim();
+      const hasEvent = Boolean(rawVal);
       const cEl = document.createElement("div");
+
       const cls = [
         "cell",
         isNoon ? "noon-row" : "",
-        isToday ? "is-today-col" : "",
-        (isToday && nowPeriod) ? "is-now" : "",
-        classifyCell(rawVal)
+        isAfterExtra ? "after-extra" : "",
+        (isAfterExtra && !hasEvent) ? "is-empty" : "",
+        (isAfterExtra && hasEvent) ? "has-event" : "",
+        (!isAfterExtra && isToday) ? "is-today-col" : "",
+        (!isAfterExtra && isToday && nowPeriod) ? "is-now" : "",
+        hasEvent ? classifyCell(rawVal) : ""
       ].filter(Boolean).join(" ");
 
       cEl.className = cls;
@@ -645,9 +841,106 @@ function renderWeekData(weekData, sourceLabel) {
   });
 }
 
+function renderActiveWeek() {
+  const todayMonday = getMonday(new Date());
+
+  if (customWeekNum !== null) {
+    if (parsedCsvRows) {
+      const matched = findWeekBlockFromRows(parsedCsvRows, { targetWeekNum: customWeekNum, todayMonday });
+      if (matched) {
+        renderWeekData(buildWeekDataFromBlock(parsedCsvRows, matched), `自訂檢視第 ${customWeekNum} 週（同步試算表）`);
+        return;
+      }
+    }
+    const baseCurrent = parsedCsvRows
+      ? (() => {
+          const curBlock = findWeekBlockFromRows(parsedCsvRows, { targetWeekNum: null, todayMonday });
+          return curBlock ? buildWeekDataFromBlock(parsedCsvRows, curBlock) : FALLBACK_WEEK;
+        })()
+      : FALLBACK_WEEK;
+
+    renderWeekData(buildShiftedWeek(baseCurrent, customWeekNum), `自訂檢視第 ${customWeekNum} 週（依週次推算日期）`);
+    return;
+  }
+
+  if (parsedCsvRows) {
+    const curBlock = findWeekBlockFromRows(parsedCsvRows, { targetWeekNum: null, todayMonday });
+    if (curBlock) {
+      renderWeekData(buildWeekDataFromBlock(parsedCsvRows, curBlock), lastSyncLabel);
+      return;
+    }
+  }
+
+  renderWeekData(FALLBACK_WEEK, lastSyncLabel);
+}
+
+function clearRevertTimer() {
+  if (revertTimer !== null) {
+    clearTimeout(revertTimer);
+    revertTimer = null;
+  }
+}
+
+function scheduleRevertToCurrentWeek() {
+  clearRevertTimer();
+  if (customWeekNum === null) return;
+  revertTimer = setTimeout(() => {
+    customWeekNum = null;
+    renderActiveWeek();
+  }, 60 * 1000);
+}
+
+function enterCustomWeekMode() {
+  weekRightEl.style.display = "none";
+  weekInputEl.style.display = "block";
+  weekInputEl.value = String(customWeekNum !== null ? customWeekNum : 15);
+  weekInputEl.focus();
+  weekInputEl.select();
+}
+
+function exitCustomWeekMode(save) {
+  if (save) {
+    const num = extractWeekNumber(weekInputEl.value);
+    if (num && num > 0) {
+      customWeekNum = num;
+      scheduleRevertToCurrentWeek();
+    }
+  }
+  weekInputEl.style.display = "none";
+  weekRightEl.style.display = "";
+  renderActiveWeek();
+}
+
+weekRightEl.addEventListener("click", enterCustomWeekMode);
+
+weekInputEl.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    exitCustomWeekMode(true);
+  } else if (e.key === "Escape") {
+    e.preventDefault();
+    exitCustomWeekMode(false);
+  }
+});
+
+weekInputEl.addEventListener("blur", () => {
+  if (weekInputEl.style.display === "block") {
+    exitCustomWeekMode(true);
+  }
+});
+
+["pointerdown", "pointermove", "keydown", "wheel"].forEach(evtName => {
+  window.addEventListener(evtName, () => {
+    if (customWeekNum !== null) {
+      scheduleRevertToCurrentWeek();
+    }
+  }, { passive: true });
+});
+
 async function loadSchedule() {
   if (!CSV_URL) {
-    renderWeekData(FALLBACK_WEEK, "使用內建本週課表資料（12/7 – 12/13）");
+    lastSyncLabel = "使用內建本週課表資料（12/7 – 12/13）";
+    renderActiveWeek();
     return;
   }
 
@@ -659,66 +952,13 @@ async function loadSchedule() {
       throw new Error("非 CSV 格式");
     }
 
-    const rows = parseCSV(csvText);
-    const today = new Date();
-    const todayMonday = getMonday(today);
-    let matchedBlock = null;
-
-    for (let r = 0; r < rows.length - 1; r++) {
-      const aCol = rows[r].indexOf("A週");
-      const bCol = rows[r].indexOf("B週");
-      if (aCol === -1 && bCol === -1) continue;
-
-      const candidates = [];
-      if (aCol !== -1) candidates.push({ label: "A週", startCol: aCol });
-      if (bCol !== -1) candidates.push({ label: "B週", startCol: bCol });
-
-      for (const cand of candidates) {
-        const days = [];
-        for (let c = cand.startCol + 1; c < rows[r].length; c++) {
-          const dayLabel = rows[r][c];
-          const dateLabel = rows[r + 1] ? rows[r + 1][c] : "";
-          if (!dayLabel || !dayLabel.startsWith("週")) break;
-          const parsedDate = parseMD(dateLabel);
-          if (parsedDate) {
-            days.push({ col: c, dayLabel, dateLabel, dateObj: parsedDate });
-          }
-        }
-        if (days.length > 0 && getMonday(days[0].dateObj).getTime() === todayMonday.getTime()) {
-          matchedBlock = { headerRow: r, ...cand, days: ensureSevenDays(days, todayMonday) };
-          break;
-        }
-      }
-      if (matchedBlock) break;
-    }
-
-    if (!matchedBlock) {
-      renderWeekData(FALLBACK_WEEK, "查無對應本週區間，顯示預設課表");
-      return;
-    }
-
-    const metaRow = rows[matchedBlock.headerRow - 1] || [];
-    const weekNumText = metaRow.find(cell => cell.includes("第") && cell.includes("週")) || "";
-    const hoursText = metaRow[matchedBlock.startCol + 1] || "";
-
-    const periods = [];
-    for (let r = matchedBlock.headerRow + 2; r < rows.length; r++) {
-      const pName = rows[r][matchedBlock.startCol];
-      if (!pName || pName.includes("本週鐘點")) break;
-      const pTime = rows[r][matchedBlock.startCol + 1] || "";
-      const cells = matchedBlock.days.map(d => (d.col >= 0 ? (rows[r][d.col] || "") : ""));
-      periods.push({ pName, pTime, cells });
-    }
-
-    renderWeekData({
-      weekLabel: matchedBlock.label,
-      weekNumText,
-      hoursText,
-      days: matchedBlock.days,
-      periods
-    }, "已同步 Google 試算表最新資料");
+    parsedCsvRows = parseCSV(csvText);
+    lastSyncLabel = "已同步 Google 試算表最新資料";
+    renderActiveWeek();
   } catch (err) {
-    renderWeekData(FALLBACK_WEEK, "外部 CSV 無法連線，已自動切換為內建課表");
+    parsedCsvRows = null;
+    lastSyncLabel = "外部 CSV 無法連線，已自動切換為內建課表";
+    renderActiveWeek();
   }
 }
 
