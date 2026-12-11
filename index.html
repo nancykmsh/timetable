@@ -64,29 +64,32 @@
     flex-shrink: 0;
   }
 
-  .title-group h1 {
-    font-size: 2.05rem;
-    font-weight: 700;
-    letter-spacing: 1px;
-    color: var(--accent);
-    line-height: 1.15;
+  /* 左上角：拿掉「本週課表」，放大鐘點字級 */
+  .title-group {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
   }
 
   .title-group .sub {
-    font-size: 1.08rem;
-    color: var(--muted);
-    margin-top: 3px;
+    font-size: 1.52rem;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    color: #d7e7dc;
     line-height: 1.2;
   }
 
   .title-group .revert-countdown {
-    font-size: 0.92rem;
+    font-size: 1.05rem;
     font-weight: 700;
     color: var(--clock-gold);
-    margin-top: 3px;
+    margin-top: 4px;
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
-    min-height: 1.1em;
+  }
+
+  .title-group .revert-countdown:empty {
+    display: none;
   }
 
   .clock-center-wrap {
@@ -249,14 +252,14 @@
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: 110px 114px repeat(5, minmax(0, 1fr)) minmax(0, 0.52fr) minmax(0, 0.52fr);
+    grid-template-columns: 122px 126px repeat(5, minmax(0, 1fr)) minmax(0, 0.52fr) minmax(0, 0.52fr);
     gap: 5px;
   }
 
   .weekday-grid {
     grid-column: 1 / span 7;
     display: grid;
-    grid-template-columns: 110px 114px repeat(5, minmax(0, 1fr));
+    grid-template-columns: 122px 126px repeat(5, minmax(0, 1fr));
     grid-template-rows: auto repeat(4, 0.82fr) 0.28fr repeat(4, 0.82fr);
     gap: 5px;
     min-height: 0;
@@ -274,15 +277,15 @@
     justify-content: center;
   }
 
-  /* A週/B週取代節次時間上方位置 */
+  /* A週 / B週 放大 */
   .week-slot-head {
     grid-column: 1 / span 2;
     background: transparent !important;
     border: none !important;
     color: var(--accent);
-    font-size: 1.42rem;
+    font-size: 1.78rem;
     font-weight: 700;
-    letter-spacing: 1px;
+    letter-spacing: 1.5px;
   }
 
   .col-header.is-today {
@@ -296,6 +299,7 @@
   .col-header .day-date { font-size: 1.14rem; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
   .col-header.is-today .day-date { color: #d6ffea; font-weight: 700; }
 
+  /* 節次與時間文字放大 */
   .period-cell {
     display: flex;
     flex-direction: column;
@@ -306,7 +310,7 @@
     border: none !important;
     text-align: center;
     font-weight: 700;
-    font-size: 1.22rem;
+    font-size: 1.44rem;
     line-height: 1.15;
   }
 
@@ -320,9 +324,9 @@
     border: none !important;
     text-align: center;
     font-weight: 700;
-    font-size: 1.12rem;
-    color: #dcebe1;
-    line-height: 1.15;
+    font-size: 1.28rem;
+    color: #e4f0e8;
+    line-height: 1.14;
     white-space: pre-line;
     font-variant-numeric: tabular-nums;
   }
@@ -331,6 +335,7 @@
     grid-column: 1 / span 2;
     background: transparent !important;
     border: none !important;
+    font-size: 1.24rem !important;
   }
 
   .cell {
@@ -377,7 +382,7 @@
 
   .noon-row {
     padding: 1px 6px;
-    font-size: 1.04rem;
+    font-size: 1.18rem;
     color: var(--muted);
     font-weight: 700;
     background: transparent;
@@ -484,7 +489,6 @@
 <div class="container">
   <div class="header">
     <div class="title-group">
-      <h1>本週課表</h1>
       <div class="sub" id="weekSub">本週鐘點：10 節</div>
       <div class="revert-countdown" id="revertCountdown"></div>
     </div>
