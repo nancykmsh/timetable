@@ -75,23 +75,10 @@
     margin-top: 2px;
   }
 
-  .week-center {
+  /* 中間改為顯示日期時間 */
+  .clock-center {
     text-align: center;
-    font-size: 2.15rem;
-    font-weight: 700;
-    letter-spacing: 2px;
-    color: #ffffff;
-    background: rgba(130, 224, 173, 0.16);
-    border: 1.5px solid rgba(130, 224, 173, 0.45);
-    border-radius: 14px;
-    padding: 6px 26px;
-    box-shadow: 0 0 18px rgba(130, 224, 173, 0.18);
-  }
-
-  /* 右上角日期時間放大 */
-  .clock-box {
-    text-align: right;
-    font-size: 2.45rem;
+    font-size: 2.35rem;
     font-weight: 700;
     letter-spacing: 1px;
     color: #f5faf6;
@@ -99,7 +86,21 @@
     line-height: 1.05;
   }
 
-  /* 節次欄加寬至 182px，週六週日縮窄至 0.52fr */
+  /* 右側改為顯示週次 */
+  .week-right {
+    justify-self: end;
+    text-align: center;
+    font-size: 1.85rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #ffffff;
+    background: rgba(130, 224, 173, 0.16);
+    border: 1.5px solid rgba(130, 224, 173, 0.45);
+    border-radius: 14px;
+    padding: 5px 22px;
+    box-shadow: 0 0 18px rgba(130, 224, 173, 0.18);
+  }
+
   .board {
     flex: 1;
     min-height: 0;
@@ -137,7 +138,6 @@
   }
 
   .col-header .day-name { font-size: 1.24rem; line-height: 1.15; }
-  /* 週一～週五下方日期放大 */
   .col-header .day-date { font-size: 1.14rem; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
   .col-header.is-today .day-date { color: #d6ffea; font-weight: 700; }
 
@@ -192,7 +192,6 @@
     border-right: 1px solid rgba(130, 224, 173, 0.38);
   }
 
-  /* 當前節次：亮度稍微收斂 */
   .cell.is-now {
     background: var(--now-bg) !important;
     border: 2px solid var(--now-border) !important;
@@ -320,8 +319,8 @@
       <h1 id="weekTitle">本週課表</h1>
       <div class="sub" id="weekSub">115 學年度上學期 · 國立金門高級中學</div>
     </div>
-    <div class="week-center" id="weekCenter">第 15 週</div>
-    <div class="clock-box" id="clockBox">--/-- --:--</div>
+    <div class="clock-center" id="clockCenter">--/-- --:--</div>
+    <div class="week-right" id="weekRight">第 15 週</div>
   </div>
   <div id="scheduleRoot" class="board"></div>
   <div class="source-note" id="sourceNote">資料同步中...</div>
@@ -452,7 +451,7 @@ function renderWeekData(weekData, sourceLabel) {
     `本週課表（${weekData.weekLabel} · ${firstDay} – ${lastDay}）`;
   document.getElementById("weekSub").textContent =
     `${weekData.hoursText ? "本週鐘點：" + weekData.hoursText + " 節" : "115 學年度上學期"}`;
-  document.getElementById("weekCenter").textContent =
+  document.getElementById("weekRight").textContent =
     weekData.weekNumText || "本週";
   document.getElementById("sourceNote").textContent = sourceLabel;
 
@@ -618,7 +617,7 @@ function updateClock() {
   const DD = String(now.getDate()).padStart(2, "0");
   const hh = String(now.getHours()).padStart(2, "0");
   const mm = String(now.getMinutes()).padStart(2, "0");
-  document.getElementById("clockBox").textContent = `${MM}/${DD} ${hh}:${mm}`;
+  document.getElementById("clockCenter").textContent = `${MM}/${DD} ${hh}:${mm}`;
 }
 
 updateClock();
