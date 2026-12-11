@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>當週課表桌布</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-top: #1b3022;
+    --bg-bottom: #0f1913;
+    --panel: rgba(24, 42, 30, 0.88);
+    --border: rgba(255, 255, 255, 0.11);
+    --text: #eef3ef;
+    --muted: #9eb3a5;
+    --accent: #7ed4a6;
+    --today-bg: rgba(126, 212, 166, 0.13);
+    --now-glow: rgba(255, 214, 102, 0.24);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: radial-gradient(circle at 25% 15%, var(--bg-top) 0%, var(--bg-bottom) 100%);
+    color: var(--text);
+    font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 32px 44px 32px 150px; /* 左側預留空間避開桌面圖示，可依需求調整 */
+    overflow: hidden;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 1120px;
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 26px 30px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .title-group h1 {
+    font-size: 1.55rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--accent);
+  }
+
+  .title-group .sub {
+    font-size: 0.9rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .clock-box {
+    text-align: right;
+  }
+
+  .clock-box .time {
+    font-size: 1.8rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    line-height: 1.1;
+  }
+
+  .clock-box .date-str {
+    font-size: 0.88rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 108px repeat(5, 1fr);
+    gap: 9px;
+  }
+
+  .grid.has-sat {
+    grid-template-columns: 104px repeat(6, 1fr);
+  }
+
+  .col-header {
+    text-align: center;
+    padding: 9px 6px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.04);
+    font-weight: 700;
+  }
+
+  .col-header.is-today {
+    background: rgba(126, 212, 166, 0.22);
+    border: 1px solid rgba(126, 212, 166, 0.52);
+    color: #ffffff;
+  }
+
+  .col-header .day-name { font-size: 1.02rem; }
+  .col-header .day-date { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+  .col-header.is-today .day-date { color: var(--accent); }
+
+  .time-cell {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 6px;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.22);
+    text-align: center;
+  }
+
+  .time-cell .period { font-weight: 700; font-size: 0.92rem; }
+  .time-cell .range { font-size: 0.75rem; color: var(--muted); margin-top: 2px; line-height: 1.25; }
+
+  .cell {
+    min-height: 62px;
+    padding: 7px 9px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid transparent;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    font-size: 0.92rem;
+    line-height: 1.32;
+    white-space: pre-line;
+    transition: all 0.25s ease;
+  }
+
+  .cell.is-today-col {
+    background: var(--today-bg);
+  }
+
+  .cell.is-now {
+    background: var(--now-glow);
+    border-color: #ffd666;
+    box-shadow: 0 0 18px rgba(255, 214, 102, 0.22);
+  }
+
+  .tag-course {
+    background: rgba(100, 181, 246, 0.17);
+    border-color: rgba(100, 181, 246, 0.36);
+    color: #d8eeff;
+    font-weight: 700;
+  }
+
+  .tag-admin {
+    background: rgba(255, 183, 77, 0.16);
+    border-color: rgba(255, 183, 77, 0.35);
+    color: #ffe3b8;
+  }
+
+  .tag-alert {
+    background: rgba(240, 98, 146, 0.19);
+    border-color: rgba(240, 98, 146, 0.42);
+    color: #ffd4e3;
+    font-weight: 700;
+  }
+
+  .tag-personal {
+    background: rgba(186, 104, 200, 0.17);
+    border-color: rgba(186, 104, 200, 0.36);
+    color: #f2d7f8;
+  }
+
+  .tag-cancelled {
+    opacity: 0.48;
+    text-decoration: line-through;
+  }
+
+  .noon-row {
+    min-height: 34px;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .source-note {
+    margin-top: 12px;
+    font-size: 0.76rem;
+    color: var(--muted);
+    text-align: right;
+    opacity: 0.78;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="title-group">
+      <h1 id="weekTitle">本週課表</h1>
+      <div class="sub" id="weekSub">115 學年度上學期 · 國立金門高級中學</div>
+    </div>
+    <div class="clock-box">
+      <div class="time" id="clockTime">--:--</div>
+      <div class="date-str" id="clockDate">----/--/--</div>
+    </div>
+  </div>
+  <div id="scheduleRoot" class="grid"></div>
+  <div class="source-note" id="sourceNote">資料同步中...</div>
+</div>
+
+<script>
+// 若未來有發布專屬 CSV 連結，可填入下方 CSV_URL；留空或抓不到時會自動使用內建課表資料
+const CSV_URL = "";
+
+// 內建課表資料（以第 15 週 A 週 12/7 ~ 12/11 為預設）
+const FALLBACK_WEEK = {
+  weekLabel: "A週",
+  weekNumText: "第 15 週",
+  hoursText: "10",
+  days: [
+    { dayLabel: "週一", dateLabel: "12/7", dateObj: new Date(2026, 11, 7) },
+    { dayLabel: "週二", dateLabel: "12/8", dateObj: new Date(2026, 11, 8) },
+    { dayLabel: "週三", dateLabel: "12/9", dateObj: new Date(2026, 11, 9) },
+    { dayLabel: "週四", dateLabel: "12/10", dateObj: new Date(2026, 11, 10) },
+    { dayLabel: "週五", dateLabel: "12/11", dateObj: new Date(2026, 11, 11) }
+  ],
+  periods: [
+    { pName: "第一節", pTime: "8:00\n8:50", cells: ["", "#模擬考", "#模擬考", "", ""] },
+    { pName: "第二節", pTime: "9:00\n9:50", cells: ["", "310\n物理", "", "!307\n物理", "手語"] },
+    { pName: "第三節", pTime: "10:00\n10:50", cells: ["", "-307\n物理", "310\n物理", "多元\n科普讀寫", ""] },
+    { pName: "第四節", pTime: "11:00\n11:50", cells: ["", "", "307\n物理", "多元\n科普讀寫", "學測準備"] },
+    { pName: "午休時間", pTime: "", cells: ["", "", "", "", ""] },
+    { pName: "第五節", pTime: "13:00\n13:50", cells: ["310\n物理", "", "客語文", "", "#13:30"] },
+    { pName: "第六節", pTime: "14:10\n15:00", cells: ["", "", "", "", "#充實填報\n線上會議"] },
+    { pName: "第七節", pTime: "15:10\n16:00", cells: ["", "", "", "", "#15:30"] },
+    { pName: "課後", pTime: "16:00\n17:00", cells: ["", "@皮拉提斯", "", "#晚自習", ""] }
+  ]
+};
+
+function parseCSV(text) {
+  const rows = [];
+  let row = [], cur = "", inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i], next = text[i + 1];
+    if (inQuotes) {
+      if (ch === '"' && next === '"') { cur += '"'; i++; }
+      else if (ch === '"') { inQuotes = false; }
+      else { cur += ch; }
+    } else {
+      if (ch === '"') { inQuotes = true; }
+      else if (ch === ',') { row.push(cur.trim()); cur = ""; }
+      else if (ch === '\r' && next === '\n') { row.push(cur.trim()); rows.push(row); row = []; cur = ""; i++; }
+      else if (ch === '\n' || ch === '\r') { row.push(cur.trim()); rows.push(row); row = []; cur = ""; }
+      else { cur += ch; }
+    }
+  }
+  if (cur.length > 0 || row.length > 0) { row.push(cur.trim()); rows.push(row); }
+  return rows;
+}
+
+function parseMD(mdStr) {
+  const m = mdStr && mdStr.match(/^(\d{1,2})\/(\d{1,2})$/);
+  if (!m) return null;
+  const month = parseInt(m[1], 10);
+  const day = parseInt(m[2], 10);
+  const year = month >= 8 ? 2026 : 2027;
+  return new Date(year, month - 1, day);
+}
+
+function getMonday(d) {
+  const date = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const day = date.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  date.setDate(date.getDate() + diff);
+  return date;
+}
+
+function classifyCell(text) {
+  if (!text) return "";
+  if (text.startsWith("-")) return "tag-cancelled";
+  if (text.startsWith("!")) return "tag-alert";
+  if (text.startsWith("#")) return "tag-admin";
+  if (text.startsWith("@")) return "tag-personal";
+  if (/物理|科普|手語|客語|學測|生物|探究/.test(text)) return "tag-course";
+  return "";
+}
+
+function formatCellText(text) {
+  if (!text) return "";
+  return text.replace(/^[-!#@]/, "").trim();
+}
+
+function isCurrentPeriod(timeRangeStr, now) {
+  if (!timeRangeStr) return false;
+  const times = timeRangeStr.match(/(\d{1,2}):(\d{2})/g);
+  if (!times || times.length < 2) return false;
+  const [sh, sm] = times[0].split(":").map(Number);
+  const [eh, em] = times[1].split(":").map(Number);
+  const curMins = now.getHours() * 60 + now.getMinutes();
+  return curMins >= (sh * 60 + sm) && curMins <= (eh * 60 + em);
+}
+
+function renderWeekData(weekData, sourceLabel) {
+  const today = new Date();
+  const todayStr = `${today.getMonth() + 1}/${today.getDate()}`;
+  const firstDay = weekData.days[0].dateLabel;
+  const lastDay = weekData.days[weekData.days.length - 1].dateLabel;
+
+  document.getElementById("weekTitle").textContent =
+    `本週課表（${weekData.weekLabel} · ${firstDay} – ${lastDay}）`;
+  document.getElementById("weekSub").textContent =
+    `${weekData.weekNumText ? weekData.weekNumText + " · " : ""}${weekData.hoursText ? "本週鐘點：" + weekData.hoursText + " 節" : "115 學年度上學期"}`;
+  document.getElementById("sourceNote").textContent = sourceLabel;
+
+  const root = document.getElementById("scheduleRoot");
+  root.className = "grid" + (weekData.days.length >= 6 ? " has-sat" : "");
+  root.innerHTML = "";
+
+  const corner = document.createElement("div");
+  corner.className = "col-header";
+  corner.innerHTML = `<div class="day-name">節次</div><div class="day-date">時間</div>`;
+  root.appendChild(corner);
+
+  weekData.days.forEach(d => {
+    const isToday = d.dateLabel === todayStr;
+    const el = document.createElement("div");
+    el.className = "col-header" + (isToday ? " is-today" : "");
+    el.innerHTML = `<div class="day-name">${d.dayLabel}</div><div class="day-date">${d.dateLabel}</div>`;
+    root.appendChild(el);
+  });
+
+  weekData.periods.forEach(p => {
+    const isNoon = p.pName.includes("午休");
+    const nowPeriod = isCurrentPeriod(p.pTime, today);
+
+    const tEl = document.createElement("div");
+    tEl.className = "time-cell" + (isNoon ? " noon-row" : "");
+    tEl.innerHTML = `<div class="period">${p.pName}</div>${p.pTime ? `<div class="range">${p.pTime.replace(/\n/g, "<br>")}</div>` : ""}`;
+    root.appendChild(tEl);
+
+    weekData.days.forEach((d, idx) => {
+      const isToday = d.dateLabel === todayStr;
+      const rawVal = p.cells[idx] || "";
+      const cEl = document.createElement("div");
+      const cls = [
+        "cell",
+        isNoon ? "noon-row" : "",
+        isToday ? "is-today-col" : "",
+        (isToday && nowPeriod) ? "is-now" : "",
+        classifyCell(rawVal)
+      ].filter(Boolean).join(" ");
+
+      cEl.className = cls;
+      cEl.textContent = formatCellText(rawVal);
+      root.appendChild(cEl);
+    });
+  });
+}
+
+async function loadSchedule() {
+  if (!CSV_URL) {
+    renderWeekData(FALLBACK_WEEK, "使用內建當週課表資料（12/7 – 12/11）");
+    return;
+  }
+
+  try {
+    const res = await fetch(CSV_URL + (CSV_URL.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const csvText = await res.text();
+    if (!csvText || csvText.trim().startsWith("<!DOCTYPE") || csvText.trim().startsWith("<html")) {
+      throw new Error("非 CSV 格式");
+    }
+
+    const rows = parseCSV(csvText);
+    const today = new Date();
+    const todayMonday = getMonday(today);
+    let matchedBlock = null;
+
+    for (let r = 0; r < rows.length - 1; r++) {
+      const aCol = rows[r].indexOf("A週");
+      const bCol = rows[r].indexOf("B週");
+      if (aCol === -1 && bCol === -1) continue;
+
+      const candidates = [];
+      if (aCol !== -1) candidates.push({ label: "A週", startCol: aCol });
+      if (bCol !== -1) candidates.push({ label: "B週", startCol: bCol });
+
+      for (const cand of candidates) {
+        const days = [];
+        for (let c = cand.startCol + 1; c < rows[r].length; c++) {
+          const dayLabel = rows[r][c];
+          const dateLabel = rows[r + 1] ? rows[r + 1][c] : "";
+          if (!dayLabel || !dayLabel.startsWith("週")) break;
+          const parsedDate = parseMD(dateLabel);
+          if (parsedDate) {
+            days.push({ col: c, dayLabel, dateLabel, dateObj: parsedDate });
+          }
+        }
+        if (days.length > 0 && getMonday(days[0].dateObj).getTime() === todayMonday.getTime()) {
+          matchedBlock = { headerRow: r, ...cand, days };
+          break;
+        }
+      }
+      if (matchedBlock) break;
+    }
+
+    if (!matchedBlock) {
+      renderWeekData(FALLBACK_WEEK, "查無對應本週區間，顯示預設課表");
+      return;
+    }
+
+    const metaRow = rows[matchedBlock.headerRow - 1] || [];
+    const weekNumText = metaRow.find(cell => cell.includes("第") && cell.includes("週")) || "";
+    const hoursText = metaRow[matchedBlock.startCol + 1] || "";
+
+    const periods = [];
+    for (let r = matchedBlock.headerRow + 2; r < rows.length; r++) {
+      const pName = rows[r][matchedBlock.startCol];
+      if (!pName || pName.includes("本週鐘點")) break;
+      const pTime = rows[r][matchedBlock.startCol + 1] || "";
+      const cells = matchedBlock.days.map(d => rows[r][d.col] || "");
+      periods.push({ pName, pTime, cells });
+    }
+
+    renderWeekData({
+      weekLabel: matchedBlock.label,
+      weekNumText,
+      hoursText,
+      days: matchedBlock.days,
+      periods
+    }, "已同步 Google 試算表最新資料");
+  } catch (err) {
+    renderWeekData(FALLBACK_WEEK, "外部 CSV 無法連線，已自動切換為內建課表");
+  }
+}
+
+function updateClock() {
+  const now = new Date();
+  const days = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  document.getElementById("clockTime").textContent = `${hh}:${mm}`;
+  document.getElementById("clockDate").textContent =
+    `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()} (${days[now.getDay()]})`;
+}
+
+updateClock();
+setInterval(updateClock, 15000);
+loadSchedule();
+setInterval(loadSchedule, 30 * 60 * 1000);
+</script>
+</body>
+</html>
