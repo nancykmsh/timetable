@@ -65,7 +65,7 @@
   }
 
   .title-group h1 {
-    font-size: 2.15rem;
+    font-size: 2.05rem;
     font-weight: 700;
     letter-spacing: 1px;
     color: var(--accent);
@@ -77,6 +77,16 @@
     color: var(--muted);
     margin-top: 3px;
     line-height: 1.2;
+  }
+
+  .title-group .revert-countdown {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--clock-gold);
+    margin-top: 3px;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    min-height: 1.1em;
   }
 
   .clock-center-wrap {
@@ -156,7 +166,6 @@
     z-index: 3;
   }
 
-  /* 右上週次 + 涵蓋日期 + 下拉選單 */
   .week-right-area {
     justify-self: end;
     position: relative;
@@ -265,9 +274,15 @@
     justify-content: center;
   }
 
-  .col-header.plain-head {
+  /* A週/B週取代節次時間上方位置 */
+  .week-slot-head {
+    grid-column: 1 / span 2;
     background: transparent !important;
     border: none !important;
+    color: var(--accent);
+    font-size: 1.42rem;
+    font-weight: 700;
+    letter-spacing: 1px;
   }
 
   .col-header.is-today {
@@ -281,7 +296,6 @@
   .col-header .day-date { font-size: 1.14rem; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
   .col-header.is-today .day-date { color: #d6ffea; font-weight: 700; }
 
-  /* 節次與時間兩格不用框底 */
   .period-cell {
     display: flex;
     flex-direction: column;
@@ -470,8 +484,9 @@
 <div class="container">
   <div class="header">
     <div class="title-group">
-      <h1 id="weekTitle">A週</h1>
+      <h1>本週課表</h1>
       <div class="sub" id="weekSub">本週鐘點：10 節</div>
+      <div class="revert-countdown" id="revertCountdown"></div>
     </div>
 
     <div class="clock-center-wrap">
@@ -493,6 +508,7 @@
 
 <script>
 const CSV_URL = "";
+const REVERT_SECONDS = 60;
 
 const FALLBACK_WEEK = {
   weekNum: 15,
@@ -528,11 +544,13 @@ const secondHand = document.getElementById("secondHand");
 const clockCenterEl = document.getElementById("clockCenter");
 const weekTriggerEl = document.getElementById("weekTrigger");
 const weekDropdownEl = document.getElementById("weekDropdown");
+const revertCountdownEl = document.getElementById("revertCountdown");
 
 let lastClockText = "";
 let parsedCsvRows = null;
 let customWeekNum = null;
-let revertTimer = null;
+let revertDeadline = null;
+let revertInterval = null;
 let currentDisplayedWeekNum = 15;
 
 function extractWeekNumber(text) {
@@ -740,7 +758,46 @@ function buildWeekDataFromBlock(rows, block) {
   };
 }
 
-function buildWeekDropdownOptions(baseWeek) {
+function updateCountdownText() {
+  if (customWeekNum === null || revertDeadline === null) {
+    revertCountdownEl.textContent = "";
+    return;
+  }
+  const remainSec = Math.max(0, Math.ceil((revertDeadline - Date.now()) / 1000));
+  if (remainSec <= 0) {
+    clearRevertTimer();
+    customWeekNum = null;
+    revertCountdownEl.textContent = "";
+    renderActiveWeek();
+    return;
+  }
+  revertCountdownEl.textContent = `${remainSec} 秒後回到當週`;
+}
+
+function clearRevertTimer() {
+  if (revertInterval !== null) {
+    clearInterval(revertInterval);
+    revertInterval = null;
+  }
+  revertDeadline = null;
+  revertCountdownEl.textContent = "";
+}
+
+function scheduleRevertToCurrentWeek() {
+  if (revertInterval !== null) {
+    clearInterval(revertInterval);
+    revertInterval = null;
+  }
+  if (customWeekNum === null) {
+    revertCountdownEl.textContent = "";
+    return;
+  }
+  revertDeadline = Date.now() + REVERT_SECONDS * 1000;
+  updateCountdownText();
+  revertInterval = setInterval(updateCountdownText, 500);
+}
+
+function buildWeekDropdownOptions() {
   const todayMonday = getMonday(new Date());
   const optionsMap = new Map();
 
@@ -810,13 +867,13 @@ function renderWeekData(weekData) {
 
   currentDisplayedWeekNum = weekData.weekNum || 15;
 
-  document.getElementById("weekTitle").textContent = weekData.weekLabel || "A週";
   document.getElementById("weekSub").textContent =
     `本週鐘點：${weekData.hoursText ? weekData.hoursText + " 節" : "—"}`;
   weekTriggerEl.textContent = `${weekData.weekNumText || `第 ${currentDisplayedWeekNum} 週`} · ${firstDay}–${lastDay}`;
   weekTriggerEl.classList.toggle("is-custom", customWeekNum !== null);
+  updateCountdownText();
 
-  buildWeekDropdownOptions(weekData);
+  buildWeekDropdownOptions();
 
   const root = document.getElementById("scheduleRoot");
   root.innerHTML = "";
@@ -825,15 +882,10 @@ function renderWeekData(weekData) {
   const wg = document.createElement("div");
   wg.className = "weekday-grid";
 
-  const pHead = document.createElement("div");
-  pHead.className = "col-header plain-head";
-  pHead.innerHTML = `<div class="day-name">節次</div>`;
-  wg.appendChild(pHead);
-
-  const tHead = document.createElement("div");
-  tHead.className = "col-header plain-head";
-  tHead.innerHTML = `<div class="day-name">時間</div>`;
-  wg.appendChild(tHead);
+  const weekSlotHead = document.createElement("div");
+  weekSlotHead.className = "col-header week-slot-head";
+  weekSlotHead.textContent = weekData.weekLabel || "A週";
+  wg.appendChild(weekSlotHead);
 
   weekdayDays.forEach(d => {
     const isToday = d.dateLabel === todayStr;
@@ -997,22 +1049,6 @@ document.addEventListener("click", (e) => {
     closeWeekDropdown();
   }
 });
-
-function clearRevertTimer() {
-  if (revertTimer !== null) {
-    clearTimeout(revertTimer);
-    revertTimer = null;
-  }
-}
-
-function scheduleRevertToCurrentWeek() {
-  clearRevertTimer();
-  if (customWeekNum === null) return;
-  revertTimer = setTimeout(() => {
-    customWeekNum = null;
-    renderActiveWeek();
-  }, 60 * 1000);
-}
 
 ["pointerdown", "pointermove", "keydown", "wheel"].forEach(evtName => {
   window.addEventListener(evtName, () => {
