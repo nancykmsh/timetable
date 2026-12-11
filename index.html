@@ -91,7 +91,6 @@
     display: none;
   }
 
-  /* 中間時鐘框：可點擊回到當週 */
   .clock-center-wrap {
     display: flex;
     align-items: center;
@@ -267,7 +266,6 @@
     gap: 5px;
   }
 
-  /* 含表頭 + 4節 + 午休 + 3節 + 課後 + 課後下一列（預留空位） */
   .weekday-grid {
     grid-column: 1 / span 7;
     display: grid;
@@ -348,7 +346,6 @@
     font-size: 1.24rem !important;
   }
 
-  /* 課表字體再放大、更滿格 */
   .cell {
     min-height: 0;
     padding: 2px 8px;
@@ -381,7 +378,6 @@
     z-index: 2;
   }
 
-  /* 課後下方預留一列：空白像背景，有事才浮現框框 */
   .cell.after-extra.is-empty {
     background: transparent !important;
     border: 1px solid transparent !important;
@@ -523,7 +519,7 @@
 </div>
 
 <script>
-const CSV_URL = "";
+const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSE9hfqsTdTSAHPgbEKrzNKREJ62H7JvAwE9AePuKlNViLJmcw1zhITvrUIu18Sdodaid9VhCrtY-Pq/pub?gid=81560657&single=true&output=csv";
 const REVERT_SECONDS = 60;
 
 const FALLBACK_WEEK = {
@@ -749,19 +745,26 @@ function buildWeekDataFromBlock(rows, block) {
   const periods = [];
 
   for (let r = block.headerRow + 2; r < rows.length; r++) {
-    const pName = rows[r][block.startCol];
-    if (!pName || pName.includes("本週鐘點")) break;
-    const pTime = rows[r][block.startCol + 1] || "";
-    const cells = block.days.map(d => (d.col >= 0 ? (rows[r][d.col] || "") : ""));
+    const rowCells = rows[r] || [];
+    const pName = (rowCells[block.startCol] || "").trim();
+    if (pName.includes("本週鐘點") || pName.includes("週次")) break;
+
+    const pTime = (rowCells[block.startCol + 1] || "").trim();
+    const cells = block.days.map(d => (d.col >= 0 ? (rowCells[d.col] || "").trim() : ""));
+    const hasAnyCell = cells.some(Boolean);
+    const prevWasAfter = periods.length > 0 && periods[periods.length - 1].pName.includes("課後") && !periods[periods.length - 1].isAfterExtra;
+
+    if (!pName && !pTime && !hasAnyCell && !prevWasAfter) break;
+
+    const isAfterExtra = prevWasAfter || pName.includes("課後延伸") || pName.includes("課後下一列") || pName.includes("往下一欄");
     periods.push({
-      pName,
+      pName: isAfterExtra ? (pName || "課後下一列") : pName,
       pTime,
-      isAfterExtra: pName.includes("課後延伸") || pName.includes("課後下一列") || pName.includes("往下一欄"),
+      isAfterExtra,
       cells
     });
   }
 
-  // 若「課後」之後沒有多出一列，自動補一列預留空位
   const afterIdx = periods.findIndex(p => p.pName.includes("課後") && !p.isAfterExtra);
   const hasExtraAfter = periods.some(p => p.isAfterExtra);
   if (!hasExtraAfter) {
@@ -851,7 +854,7 @@ function buildWeekDropdownOptions() {
     : FALLBACK_WEEK;
 
   const centerNum = anchorWeek.weekNum || 15;
-  for (let w = Math.max(1, centerNum - 3); w <= centerNum + 4; w++) {
+  for (let w = Math.max(1, centerNum - 3); w <= centerNum + 5; w++) {
     if (!optionsMap.has(w)) {
       const shifted = buildShiftedWeek(anchorWeek, w);
       const first = shifted.days[0].dateLabel;
