@@ -10,13 +10,15 @@
   :root {
     --bg-top: #1b3022;
     --bg-bottom: #0f1913;
-    --panel: rgba(24, 42, 30, 0.88);
+    --panel: rgba(22, 39, 28, 0.9);
     --border: rgba(255, 255, 255, 0.11);
     --text: #eef3ef;
     --muted: #9eb3a5;
     --accent: #7ed4a6;
-    --today-bg: rgba(126, 212, 166, 0.13);
-    --now-glow: rgba(255, 214, 102, 0.24);
+    --today-bg: rgba(126, 212, 166, 0.15);
+    --today-border: rgba(126, 212, 166, 0.72);
+    --now-bg: rgba(255, 214, 102, 0.28);
+    --now-border: #ffd666;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -29,41 +31,42 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 32px 44px;
+    /* 底部多留空間避開 Windows 工作列 */
+    padding: 18px 36px 64px 36px;
     overflow: hidden;
   }
 
   .container {
     width: 100%;
-    max-width: 1120px;
+    max-width: 1220px;
     background: var(--panel);
     backdrop-filter: blur(14px);
     border: 1px solid var(--border);
-    border-radius: 24px;
-    padding: 26px 30px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+    border-radius: 20px;
+    padding: 16px 22px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
   }
 
   .header {
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
-    margin-bottom: 18px;
-    padding-bottom: 12px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
     border-bottom: 1px solid var(--border);
   }
 
   .title-group h1 {
-    font-size: 1.55rem;
+    font-size: 1.32rem;
     font-weight: 700;
-    letter-spacing: 1px;
+    letter-spacing: 0.8px;
     color: var(--accent);
   }
 
   .title-group .sub {
-    font-size: 0.9rem;
+    font-size: 0.8rem;
     color: var(--muted);
-    margin-top: 4px;
+    margin-top: 2px;
   }
 
   .clock-box {
@@ -71,64 +74,63 @@
   }
 
   .clock-box .time {
-    font-size: 1.8rem;
+    font-size: 1.48rem;
     font-weight: 700;
     letter-spacing: 1px;
-    line-height: 1.1;
+    line-height: 1.05;
   }
 
   .clock-box .date-str {
-    font-size: 0.88rem;
+    font-size: 0.78rem;
     color: var(--muted);
     margin-top: 2px;
   }
 
+  /* 固定 7 欄：節次 + 週一至週六 */
   .grid {
     display: grid;
-    grid-template-columns: 108px repeat(5, 1fr);
-    gap: 9px;
-  }
-
-  .grid.has-sat {
-    grid-template-columns: 104px repeat(6, 1fr);
+    grid-template-columns: 94px repeat(6, 1fr);
+    gap: 5px;
   }
 
   .col-header {
     text-align: center;
-    padding: 9px 6px;
-    border-radius: 12px;
+    padding: 5px 4px;
+    border-radius: 9px;
     background: rgba(255, 255, 255, 0.04);
+    border: 1px solid transparent;
     font-weight: 700;
   }
 
   .col-header.is-today {
-    background: rgba(126, 212, 166, 0.22);
-    border: 1px solid rgba(126, 212, 166, 0.52);
+    background: rgba(126, 212, 166, 0.25);
+    border: 1.5px solid var(--today-border);
     color: #ffffff;
+    box-shadow: 0 0 14px rgba(126, 212, 166, 0.25);
   }
 
-  .col-header .day-name { font-size: 1.02rem; }
-  .col-header .day-date { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
-  .col-header.is-today .day-date { color: var(--accent); }
+  .col-header .day-name { font-size: 0.9rem; line-height: 1.15; }
+  .col-header .day-date { font-size: 0.74rem; color: var(--muted); margin-top: 1px; }
+  .col-header.is-today .day-date { color: #b8f2d2; font-weight: 700; }
 
   .time-cell {
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    padding: 6px;
-    border-radius: 12px;
-    background: rgba(0, 0, 0, 0.22);
+    padding: 3px 4px;
+    border-radius: 9px;
+    background: rgba(0, 0, 0, 0.24);
     text-align: center;
   }
 
-  .time-cell .period { font-weight: 700; font-size: 0.92rem; }
-  .time-cell .range { font-size: 0.75rem; color: var(--muted); margin-top: 2px; line-height: 1.25; }
+  .time-cell .period { font-weight: 700; font-size: 0.8rem; line-height: 1.15; }
+  .time-cell .range { font-size: 0.66rem; color: var(--muted); margin-top: 1px; line-height: 1.15; }
 
   .cell {
-    min-height: 62px;
-    padding: 7px 9px;
-    border-radius: 12px;
+    min-height: 41px;
+    padding: 3px 6px;
+    border-radius: 9px;
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid transparent;
     display: flex;
@@ -136,65 +138,73 @@
     justify-content: center;
     align-items: center;
     text-align: center;
-    font-size: 0.92rem;
-    line-height: 1.32;
+    font-size: 0.8rem;
+    line-height: 1.18;
     white-space: pre-line;
-    transition: all 0.25s ease;
+    transition: all 0.2s ease;
   }
 
   .cell.is-today-col {
     background: var(--today-bg);
+    border-left: 1px solid rgba(126, 212, 166, 0.35);
+    border-right: 1px solid rgba(126, 212, 166, 0.35);
   }
 
+  /* 目前所在節次：高對比金黃邊框＋外發光＋醒目字色 */
   .cell.is-now {
-    background: var(--now-glow);
-    border-color: #ffd666;
-    box-shadow: 0 0 18px rgba(255, 214, 102, 0.22);
+    background: var(--now-bg) !important;
+    border: 2px solid var(--now-border) !important;
+    color: #fff4c2 !important;
+    box-shadow: 0 0 18px rgba(255, 214, 102, 0.5), inset 0 0 10px rgba(255, 214, 102, 0.25);
+    transform: scale(1.015);
+    z-index: 2;
+    font-weight: 700;
   }
 
   .tag-course {
-    background: rgba(100, 181, 246, 0.17);
-    border-color: rgba(100, 181, 246, 0.36);
-    color: #d8eeff;
+    background: rgba(100, 181, 246, 0.18);
+    border-color: rgba(100, 181, 246, 0.38);
+    color: #dcf0ff;
     font-weight: 700;
   }
 
   .tag-admin {
-    background: rgba(255, 183, 77, 0.16);
-    border-color: rgba(255, 183, 77, 0.35);
-    color: #ffe3b8;
+    background: rgba(255, 183, 77, 0.17);
+    border-color: rgba(255, 183, 77, 0.36);
+    color: #ffe5bc;
   }
 
   .tag-alert {
-    background: rgba(240, 98, 146, 0.19);
-    border-color: rgba(240, 98, 146, 0.42);
-    color: #ffd4e3;
+    background: rgba(240, 98, 146, 0.2);
+    border-color: rgba(240, 98, 146, 0.44);
+    color: #ffd6e5;
     font-weight: 700;
   }
 
   .tag-personal {
-    background: rgba(186, 104, 200, 0.17);
-    border-color: rgba(186, 104, 200, 0.36);
-    color: #f2d7f8;
+    background: rgba(186, 104, 200, 0.18);
+    border-color: rgba(186, 104, 200, 0.38);
+    color: #f3dbf9;
   }
 
   .tag-cancelled {
-    opacity: 0.48;
+    opacity: 0.45;
     text-decoration: line-through;
   }
 
   .noon-row {
-    min-height: 34px;
-    font-size: 0.8rem;
+    min-height: 22px;
+    padding: 1px 4px;
+    font-size: 0.7rem;
     color: var(--muted);
   }
 
   .source-note {
-    margin-top: 12px;
-    font-size: 0.76rem;
+    margin-top: 7px;
+    font-size: 0.7rem;
     color: var(--muted);
     text-align: right;
-    opacity: 0.78;
+    opacity: 0.75;
   }
 </style>
 </head>
@@ -218,6 +228,7 @@
 <script>
 const CSV_URL = "";
 
+// 固定包含週一到週六（第 15 週 A 週 12/7 ~ 12/12）
 const FALLBACK_WEEK = {
   weekLabel: "A週",
   weekNumText: "第 15 週",
@@ -227,20 +238,40 @@ const FALLBACK_WEEK = {
     { dayLabel: "週二", dateLabel: "12/8", dateObj: new Date(2026, 11, 8) },
     { dayLabel: "週三", dateLabel: "12/9", dateObj: new Date(2026, 11, 9) },
     { dayLabel: "週四", dateLabel: "12/10", dateObj: new Date(2026, 11, 10) },
-    { dayLabel: "週五", dateLabel: "12/11", dateObj: new Date(2026, 11, 11) }
+    { dayLabel: "週五", dateLabel: "12/11", dateObj: new Date(2026, 11, 11) },
+    { dayLabel: "週六", dateLabel: "12/12", dateObj: new Date(2026, 11, 12) }
   ],
   periods: [
-    { pName: "第一節", pTime: "8:00\n8:50", cells: ["", "#模擬考", "#模擬考", "", ""] },
-    { pName: "第二節", pTime: "9:00\n9:50", cells: ["", "310\n物理", "", "!307\n物理", "手語"] },
-    { pName: "第三節", pTime: "10:00\n10:50", cells: ["", "-307\n物理", "310\n物理", "多元\n科普讀寫", ""] },
-    { pName: "第四節", pTime: "11:00\n11:50", cells: ["", "", "307\n物理", "多元\n科普讀寫", "學測準備"] },
-    { pName: "午休時間", pTime: "", cells: ["", "", "", "", ""] },
-    { pName: "第五節", pTime: "13:00\n13:50", cells: ["310\n物理", "", "客語文", "", "#13:30"] },
-    { pName: "第六節", pTime: "14:10\n15:00", cells: ["", "", "", "", "#充實填報\n線上會議"] },
-    { pName: "第七節", pTime: "15:10\n16:00", cells: ["", "", "", "", "#15:30"] },
-    { pName: "課後", pTime: "16:00\n17:00", cells: ["", "@皮拉提斯", "", "#晚自習", ""] }
+    { pName: "第一節", pTime: "8:00\n8:50", cells: ["", "#模擬考", "#模擬考", "", "", ""] },
+    { pName: "第二節", pTime: "9:00\n9:50", cells: ["", "310\n物理", "", "!307\n物理", "手語", ""] },
+    { pName: "第三節", pTime: "10:00\n10:50", cells: ["", "-307\n物理", "310\n物理", "多元\n科普讀寫", "", ""] },
+    { pName: "第四節", pTime: "11:00\n11:50", cells: ["", "", "307\n物理", "多元\n科普讀寫", "學測準備", ""] },
+    { pName: "午休時間", pTime: "", cells: ["", "", "", "", "", ""] },
+    { pName: "第五節", pTime: "13:00\n13:50", cells: ["310\n物理", "", "客語文", "", "#13:30", ""] },
+    { pName: "第六節", pTime: "14:10\n15:00", cells: ["", "", "", "", "#充實填報\n線上會議", ""] },
+    { pName: "第七節", pTime: "15:10\n16:00", cells: ["", "", "", "", "#15:30", ""] },
+    { pName: "課後", pTime: "16:00\n17:00", cells: ["", "@皮拉提斯", "", "#晚自習", "", ""] }
   ]
 };
+
+function ensureSixDays(days, blockMonday) {
+  const names = ["週一", "週二", "週三", "週四", "週五", "週六"];
+  const result = [];
+  for (let i = 0; i < 6; i++) {
+    if (days[i]) {
+      result.push(days[i]);
+    } else {
+      const d = new Date(blockMonday.getFullYear(), blockMonday.getMonth(), blockMonday.getDate() + i);
+      result.push({
+        col: -1,
+        dayLabel: names[i],
+        dateLabel: `${d.getMonth() + 1}/${d.getDate()}`,
+        dateObj: d
+      });
+    }
+  }
+  return result;
+}
 
 function parseCSV(text) {
   const rows = [];
@@ -318,7 +349,7 @@ function renderWeekData(weekData, sourceLabel) {
   document.getElementById("sourceNote").textContent = sourceLabel;
 
   const root = document.getElementById("scheduleRoot");
-  root.className = "grid" + (weekData.days.length >= 6 ? " has-sat" : "");
+  root.className = "grid";
   root.innerHTML = "";
 
   const corner = document.createElement("div");
@@ -364,7 +395,7 @@ function renderWeekData(weekData, sourceLabel) {
 
 async function loadSchedule() {
   if (!CSV_URL) {
-    renderWeekData(FALLBACK_WEEK, "使用內建當週課表資料（12/7 – 12/11）");
+    renderWeekData(FALLBACK_WEEK, "使用內建當週課表資料（12/7 – 12/12）");
     return;
   }
 
@@ -402,7 +433,7 @@ async function loadSchedule() {
           }
         }
         if (days.length > 0 && getMonday(days[0].dateObj).getTime() === todayMonday.getTime()) {
-          matchedBlock = { headerRow: r, ...cand, days };
+          matchedBlock = { headerRow: r, ...cand, days: ensureSixDays(days, todayMonday) };
           break;
         }
       }
@@ -423,7 +454,7 @@ async function loadSchedule() {
       const pName = rows[r][matchedBlock.startCol];
       if (!pName || pName.includes("本週鐘點")) break;
       const pTime = rows[r][matchedBlock.startCol + 1] || "";
-      const cells = matchedBlock.days.map(d => rows[r][d.col] || "");
+      const cells = matchedBlock.days.map(d => (d.col >= 0 ? (rows[r][d.col] || "") : ""));
       periods.push({ pName, pTime, cells });
     }
 
