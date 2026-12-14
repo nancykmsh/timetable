@@ -520,6 +520,7 @@
     <div class="title-group">
       <div class="sub" id="weekSub">本週鐘點：10 節</div>
       <div class="revert-countdown" id="revertCountdown"></div>
+      <div id="syncStatus" style="font-size:0.85rem;color:var(--muted);margin-top:4px" role="status">正在連線…</div>
     </div>
 
     <div class="clock-center-wrap" id="clockCenterWrap" role="button" tabindex="0" title="點擊回到當週">
@@ -612,6 +613,12 @@ const revertCountdownEl = document.getElementById("revertCountdown");
 
 let lastClockText = "";
 let parsedCsvRows = null;
+let lastSync = null, loading = false;
+const CACHE_KEY = "schedule-cache-v2:" + CSV_URL;
+const syncStatus = document.getElementById("syncStatus");
+function setStatus(message) {
+  syncStatus.textContent = message + (lastSync ? " · 上次成功 " + new Date(lastSync).toLocaleString("zh-TW", {hour12:false}) : "");
+}
 let customWeekNum = null;
 let revertDeadline = null;
 let revertInterval = null;
@@ -718,11 +725,11 @@ function parseCSV(text) {
 }
 
 function parseMD(mdStr) {
-  const m = mdStr && String(mdStr).trim().match(/^(\d{1,2})\/(\d{1,2})$/);
+  const m = mdStr && String(mdStr).trim().match(/^(?:(\d{4})[\/.-])?(\d{1,2})[\/.-](\d{1,2})$/);
   if (!m) return null;
-  const month = parseInt(m[1], 10);
-  const day = parseInt(m[2], 10);
-  const year = month >= 8 ? 2026 : 2027;
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  const year = m[1] ? Number(m[1]) : (month >= 8 ? 2026 : 2027);
   return new Date(year, month - 1, day);
 }
 
@@ -788,7 +795,8 @@ function getAllWeekBlocksFromRows(rows) {
       for (let c = cand.startCol + 1; c < (rows[r] || []).length; c++) {
         const dayLabel = String((rows[r] || [])[c] || "").trim();
         const dateLabel = rows[r + 1] ? String(rows[r + 1][c] || "").trim() : "";
-        if (!dayLabel || !dayLabel.startsWith("週")) break;
+        if (!dayLabel && days.length === 0) continue;
+        if (!/^[週周星期]/.test(dayLabel)) break;
         const parsedDate = parseMD(dateLabel);
         if (parsedDate) {
           days.push({ col: c, dayLabel, dateLabel, dateObj: parsedDate });
@@ -955,7 +963,7 @@ function buildWeekDropdownOptions() {
       })()
     : FALLBACK_WEEK;
 
-  const centerNum = anchorWeek.weekNum || 15;
+  const centerNum = Math.round((todayMonday - getMonday(anchorWeek.days[0].dateObj)) / 604800000) + anchorWeek.weekNum;
   for (let w = Math.max(1, centerNum - 3); w <= centerNum + 5; w++) {
     if (!optionsMap.has(w)) {
       const shifted = buildShiftedWeek(anchorWeek, w);
@@ -1118,35 +1126,17 @@ function renderWeekData(weekData) {
 
 function renderActiveWeek() {
   const todayMonday = getMonday(new Date());
-
-  if (customWeekNum !== null) {
-    if (parsedCsvRows) {
-      const matched = findWeekBlockFromRows(parsedCsvRows, { targetWeekNum: customWeekNum, todayMonday });
-      if (matched) {
-        renderWeekData(buildWeekDataFromBlock(parsedCsvRows, matched));
-        return;
-      }
-    }
-    const baseCurrent = parsedCsvRows
-      ? (() => {
-          const curBlock = findWeekBlockFromRows(parsedCsvRows, { targetWeekNum: null, todayMonday });
-          return curBlock ? buildWeekDataFromBlock(parsedCsvRows, curBlock) : FALLBACK_WEEK;
-        })()
-      : FALLBACK_WEEK;
-
-    renderWeekData(buildShiftedWeek(baseCurrent, customWeekNum));
-    return;
-  }
-
-  if (parsedCsvRows) {
-    const curBlock = findWeekBlockFromRows(parsedCsvRows, { targetWeekNum: null, todayMonday });
-    if (curBlock) {
-      renderWeekData(buildWeekDataFromBlock(parsedCsvRows, curBlock));
-      return;
-    }
-  }
-
-  renderWeekData(FALLBACK_WEEK);
+  const blocks = parsedCsvRows ? getAllWeekBlocksFromRows(parsedCsvRows) : [];
+  const matched = blocks.find(b => customWeekNum !== null ? b.weekNum === customWeekNum : getMonday(b.days[0].dateObj).getTime() === todayMonday.getTime());
+  if (matched) { renderWeekData(buildWeekDataFromBlock(parsedCsvRows, matched)); return; }
+  const base = FALLBACK_WEEK;
+  const delta = Math.round((todayMonday - getMonday(base.days[0].dateObj)) / 604800000);
+  const target = customWeekNum ?? base.weekNum + delta;
+  const blank = buildShiftedWeek(base, target);
+  blank.hoursText = "";
+  blank.periods = base.periods.map(p => ({...p, cells: Array(7).fill("")}));
+  renderWeekData(blank);
+  document.getElementById("weekSub").textContent = "此週尚無可用課表";
 }
 
 function openWeekDropdown() {
@@ -1205,25 +1195,29 @@ document.addEventListener("click", (e) => {
 });
 
 async function loadSchedule() {
-  if (!CSV_URL) {
-    renderActiveWeek();
-    return;
-  }
-
+  if (loading) return;
+  loading = true;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
   try {
-    const res = await fetch(CSV_URL + (CSV_URL.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" });
+    const url = new URL(CSV_URL);
+    url.searchParams.set("t", Date.now());
+    const res = await fetch(url, {cache:"no-store", signal:controller.signal});
     if (!res.ok) throw new Error("HTTP " + res.status);
-    const csvText = await res.text();
-    if (!csvText || csvText.trim().startsWith("<!DOCTYPE") || csvText.trim().startsWith("<html")) {
-      throw new Error("非 CSV 格式");
-    }
-
-    parsedCsvRows = parseCSV(csvText);
+    const csv = (await res.text()).replace(/^\uFEFF/, "");
+    if (!csv.trim() || /^\s*</.test(csv)) throw new Error("回傳內容不是 CSV");
+    const rows = parseCSV(csv);
+    if (!getAllWeekBlocksFromRows(rows).length) throw new Error("無法辨識課表格式");
+    parsedCsvRows = rows;
+    lastSync = Date.now();
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({csv, time:lastSync})); } catch (_) {}
     renderActiveWeek();
+    setStatus("已同步");
   } catch (err) {
-    parsedCsvRows = null;
     renderActiveWeek();
-  }
+    setStatus("更新失敗：" + (err.name === "AbortError" ? "連線逾時" : err.message));
+    console.error("課表同步失敗", err);
+  } finally { clearTimeout(timeout); loading = false; }
 }
 
 function updateClockFrame() {
@@ -1253,8 +1247,26 @@ function updateClockFrame() {
 }
 
 requestAnimationFrame(updateClockFrame);
+try {
+  const saved = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+  if (saved && saved.csv) {
+    const rows = parseCSV(saved.csv);
+    if (getAllWeekBlocksFromRows(rows).length) { parsedCsvRows = rows; lastSync = saved.time; }
+  }
+} catch (_) {}
+renderActiveWeek();
 loadSchedule();
-setInterval(loadSchedule, 30 * 60 * 1000);
+setInterval(loadSchedule, 60 * 1000);
+let lastRenderMinute = new Date().toDateString() + new Date().getHours() + ":" + new Date().getMinutes();
+setInterval(() => {
+  const now = new Date();
+  const key = now.toDateString() + now.getHours() + ":" + now.getMinutes();
+  if (key !== lastRenderMinute) { lastRenderMinute = key; if (!weekDropdownEl.classList.contains("open")) renderActiveWeek(); }
+}, 1000);
+clockCenterWrapEl.addEventListener("dblclick", loadSchedule);
+clockCenterWrapEl.title = "點擊回到當週；雙擊立即更新";
+window.addEventListener("online", loadSchedule);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) loadSchedule(); });
 </script>
 </body>
 </html>
