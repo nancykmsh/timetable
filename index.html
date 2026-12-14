@@ -511,6 +511,15 @@
     opacity: 0.5;
     text-decoration: line-through;
   }
+  .cell.break-after { position: relative; z-index: 3; }
+  .cell.break-after::after {
+    content: ""; position: absolute; left: 7%; right: 7%; bottom: -5px;
+    height: 4px; border-radius: 999px; background: #c5ffcf;
+    box-shadow: 0 0 5px #b5ffc4, 0 0 12px #82e0ad, 0 0 20px #82e0ad;
+    pointer-events: none; animation: break-glow 2s ease-in-out infinite alternate;
+  }
+  @keyframes break-glow { from { opacity: .7; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .cell.break-after::after { animation: none; } }
 </style>
 </head>
 <body>
@@ -755,7 +764,21 @@ function isCurrentPeriod(timeRangeStr, now) {
   const [sh, sm] = times[0].split(":").map(Number);
   const [eh, em] = times[1].split(":").map(Number);
   const curMins = now.getHours() * 60 + now.getMinutes();
-  return curMins >= (sh * 60 + sm) && curMins <= (eh * 60 + em);
+  return curMins >= (sh * 60 + sm) && curMins < (eh * 60 + em);
+}
+
+function getBreakAfter(periods, now) {
+  const mins = now.getHours() * 60 + now.getMinutes();
+  const timed = periods.map((p, index) => {
+    const t = (p.pTime || '').match(/(\d{1,2}):(\d{2})/g);
+    if (!t || t.length < 2 || p.isAfterExtra) return null;
+    const m = v => { const [h, n] = v.split(':').map(Number); return h * 60 + n; };
+    return { index, start: m(t[0]), end: m(t[1]) };
+  }).filter(Boolean);
+  for (let i = 0; i + 1 < timed.length; i++) {
+    if (mins >= timed[i].end && mins < timed[i+1].start) return timed[i].index;
+  }
+  return -1;
 }
 
 function findWeekNumInWindow(rows, centerRow, startCol) {
@@ -1020,7 +1043,8 @@ function renderWeekData(weekData) {
     wg.appendChild(el);
   });
 
-  weekData.periods.forEach(p => {
+  const breakAfter = getBreakAfter(weekData.periods, today);
+  weekData.periods.forEach((p, periodIndex) => {
     const isNoon = p.pName.includes("午休");
     const isAfterExtra = Boolean(p.isAfterExtra);
     const nowPeriod = isCurrentPeriod(p.pTime, today);
@@ -1067,6 +1091,7 @@ function renderWeekData(weekData) {
         (isAfterExtra && hasEvent) ? "has-event" : "",
         (!isAfterExtra && isToday) ? "is-today-col" : "",
         (!isAfterExtra && isToday && nowPeriod) ? "is-now" : "",
+        (isToday && periodIndex === breakAfter) ? "break-after" : "",
         hasEvent ? classifyCell(rawVal) : ""
       ].filter(Boolean).join(" ");
 
