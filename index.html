@@ -779,39 +779,31 @@ function findWeekNumInWindow(rows, centerRow, startCol) {
 
 function getAllWeekBlocksFromRows(rows) {
   const blocks = [];
-  for (let r = 0; r < rows.length - 1; r++) {
-    const trimmedRow = (rows[r] || []).map(v => String(v || "").trim());
-    const aCol = trimmedRow.indexOf("A週");
-    const bCol = trimmedRow.indexOf("B週");
-    if (aCol === -1 && bCol === -1) continue;
-
-    const candidates = [];
-    if (aCol !== -1) candidates.push({ label: "A週", startCol: aCol });
-    if (bCol !== -1) candidates.push({ label: "B週", startCol: bCol });
-
-    for (const cand of candidates) {
-      const weekInfo = findWeekNumInWindow(rows, r, cand.startCol);
-      const days = [];
-      for (let c = cand.startCol + 1; c < (rows[r] || []).length; c++) {
-        const dayLabel = String((rows[r] || [])[c] || "").trim();
-        const dateLabel = rows[r + 1] ? String(rows[r + 1][c] || "").trim() : "";
-        if (!dayLabel && days.length === 0) continue;
-        if (!/^[週周星期]/.test(dayLabel)) break;
-        const parsedDate = parseMD(dateLabel);
-        if (parsedDate) {
-          days.push({ col: c, dayLabel, dateLabel, dateObj: parsedDate });
-        }
+  const names = ["週一","週二","週三","週四","週五","週六","週日"];
+  for (let r=2; r<rows.length-1; r++) {
+    const head=rows[r], meta=rows[r-2] || [];
+    const title=meta.find(v=>/^第\s*\d+\s*、\s*\d+\s*週$/.test(v));
+    if (!title) continue;
+    const nums=title.match(/\d+/g).map(Number);
+    const starts=head.map((v,i)=>/^[AB]週$/.test(v)?i:-1).filter(i=>i>=0);
+    starts.forEach((startCol,k)=>{
+      const end=starts[k+1] ?? head.length;
+      const raw=[];
+      for(let c=startCol+2;c<end;c++) {
+        const idx=names.indexOf(head[c]);
+        const dateObj=parseMD(rows[r+1][c]);
+        if(idx>=0 && dateObj) raw.push({idx,col:c,dateObj});
       }
-      if (days.length > 0 && weekInfo) {
-        blocks.push({
-          headerRow: r,
-          ...cand,
-          days: ensureSevenDays(days, getMonday(days[0].dateObj)),
-          weekNum: weekInfo.weekNum,
-          weekNumText: weekInfo.weekNumText
-        });
-      }
-    }
+      if(!raw.length || !nums[k]) return;
+      const monday=getMonday(raw[0].dateObj);
+      const days=names.map((dayLabel,i)=>{
+        const dateObj=new Date(monday.getFullYear(),monday.getMonth(),monday.getDate()+i);
+        const match=raw.find(d=>d.idx===i);
+        return {dayLabel,dateObj,dateLabel:`${dateObj.getMonth()+1}/${dateObj.getDate()}`,col:match?match.col:-1};
+      });
+      const hourCol=meta.findIndex((v,i)=>i>=startCol && i<end && v==="本週鐘點");
+      blocks.push({headerRow:r,startCol,label:head[startCol],days,weekNum:nums[k],weekNumText:`第 ${nums[k]} 週`,hoursText:hourCol<0?"":(meta[hourCol+1]||"")});
+    });
   }
   return blocks;
 }
@@ -825,24 +817,12 @@ function findWeekBlockFromRows(rows, options) {
 }
 
 function buildWeekDataFromBlock(rows, block) {
-  const metaRow = rows[block.headerRow - 1] || [];
-  let hoursText = String(metaRow[block.startCol + 1] || "").trim();
-  if (!hoursText) {
-    for (let r = Math.max(0, block.headerRow - 3); r < rows.length; r++) {
-      const rowCells = rows[r] || [];
-      const idx = rowCells.findIndex(v => String(v || "").trim().includes("本週鐘點"));
-      if (idx !== -1 && Math.abs(idx - block.startCol) <= 4) {
-        hoursText = String(rowCells[idx + 1] || "").trim();
-        break;
-      }
-    }
-  }
 
   const periods = [];
   for (let r = block.headerRow + 2; r < rows.length; r++) {
     const rowCells = rows[r] || [];
     const trimmedRow = rowCells.map(v => String(v || "").trim());
-    if (trimmedRow.includes("A週") || trimmedRow.includes("B週")) break;
+    if (trimmedRow.includes("A週") || trimmedRow.includes("B週") || trimmedRow.includes("本週鐘點") || trimmedRow.some(v=>/^第\s*\d+\s*、\s*\d+\s*週$/.test(v))) break;
 
     const pName = String(rowCells[block.startCol] || "").trim();
     const pTime = String(rowCells[block.startCol + 1] || "").trim();
@@ -858,7 +838,7 @@ function buildWeekDataFromBlock(rows, block) {
       if (prevWasAfter) continue;
       const lookAheadHasData = rows.slice(r + 1, r + 5).some(nextRow => {
         const nTrim = (nextRow || []).map(v => String(v || "").trim());
-        if (nTrim.includes("A週") || nTrim.includes("B週")) return false;
+        if (nTrim.includes("A週") || nTrim.includes("B週") || nTrim.includes("本週鐘點")) return false;
         const nName = String((nextRow || [])[block.startCol] || "").trim();
         const nCells = block.days.map(d => (d.col >= 0 ? String((nextRow || [])[d.col] || "").trim() : ""));
         return nCells.some(Boolean) && !nName.includes("本週鐘點") && !nName.includes("週次");
@@ -890,7 +870,10 @@ function buildWeekDataFromBlock(rows, block) {
     weekNum: block.weekNum || 15,
     weekLabel: block.label,
     weekNumText: block.weekNumText || `第 ${block.weekNum || 15} 週`,
-    hoursText,
+    hoursText: String(periods.filter(p => /^[第][一二三四五六七八九十0-9]+節$/.test(p.pName)).reduce((total, p) => total + p.cells.filter(cell => {
+      const value = String(cell || "").trim();
+      return value && !/^[#@-]/.test(value);
+    }).length, 0)),
     days: block.days,
     periods
   };
