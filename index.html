@@ -187,6 +187,11 @@
     align-items: flex-end;
   }
 
+  .week-nav { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+  .week-arrow { display: grid; place-items: center; width: 26px; height: 34px; border: 0; border-radius: 7px; background: transparent; color: var(--accent); cursor: pointer; }
+  .week-arrow:hover, .week-arrow:focus-visible { background: rgba(130,224,173,.16); color: var(--clock-gold); }
+  .week-arrow:disabled { opacity: .25; cursor: default; }
+  .week-arrow svg { width: 13px; height: 13px; fill: currentColor; }
   .week-trigger {
     text-align: right;
     font-size: 1.85rem;
@@ -544,7 +549,11 @@
     </div>
 
     <div class="week-right-area">
+      <div class="week-nav">
+        <button type="button" class="week-arrow" id="prevWeek" aria-label="上一週" title="上一週"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 2 L4 8 L12 14 Z"/></svg></button>
       <div class="week-trigger" id="weekTrigger" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false">第 15 週 · 12/7–12/13</div>
+        <button type="button" class="week-arrow" id="nextWeek" aria-label="下一週" title="下一週"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2 L12 8 L4 14 Z"/></svg></button>
+      </div>
       <div class="week-dropdown" id="weekDropdown" role="listbox"></div>
     </div>
   </div>
@@ -986,6 +995,16 @@ function buildWeekDropdownOptions() {
 
   const list = Array.from(optionsMap.values()).sort((a, b) => a.weekNum - b.weekNum);
   weekDropdownEl.innerHTML = "";
+  for (const [id, delta] of [["prevWeek", -1], ["nextWeek", 1]]) {
+    const arrow = document.getElementById(id);
+    const target = currentDisplayedWeekNum + delta;
+    arrow.disabled = !optionsMap.has(target);
+    arrow.onclick = (e) => {
+      e.stopPropagation();
+      const option = list.findIndex(item => item.weekNum === target);
+      if (option >= 0) weekDropdownEl.children[option].click();
+    };
+  }
 
   list.forEach(item => {
     const btn = document.createElement("button");
