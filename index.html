@@ -7,11 +7,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
 <style>
-  .cell.tag-cancelled.is-now {
-  opacity: 1;
-  color: #929e90 !important;
-  text-decoration: line-through;
-}
   :root {
     --bg-top: #1d3526;
     --bg-bottom: #0c140f;
@@ -516,6 +511,8 @@
     opacity: 0.5;
     text-decoration: line-through;
   }
+  .cell.tag-cancelled.is-now { opacity: 1; color: #929e90 !important; }
+  .cell.tag-cancelled.break-after { opacity: 1; color: #929e90; }
   .cell.break-after { position: relative; z-index: 3; }
   .cell.break-after::after {
     content: ""; position: absolute; left: 7%; right: 7%; bottom: -5px;
@@ -775,7 +772,7 @@ function isCurrentPeriod(timeRangeStr, now) {
 function getBreakAfter(periods, now) {
   const mins = now.getHours() * 60 + now.getMinutes();
   const timed = periods.map((p, index) => {
-    const t = (p.pTime || '').match(/(\d{1,2}):(\d{2})/g);
+    const t = (p.pName.includes('午休') ? '11:50–13:00' : (p.pTime || '')).match(/(\d{1,2}):(\d{2})/g);
     if (!t || t.length < 2 || p.isAfterExtra) return null;
     const m = v => { const [h, n] = v.split(':').map(Number); return h * 60 + n; };
     return { index, start: m(t[0]), end: m(t[1]) };
@@ -1052,7 +1049,7 @@ function renderWeekData(weekData) {
   weekData.periods.forEach((p, periodIndex) => {
     const isNoon = p.pName.includes("午休");
     const isAfterExtra = Boolean(p.isAfterExtra);
-    const nowPeriod = isCurrentPeriod(p.pTime, today);
+    const nowPeriod = isCurrentPeriod(isNoon ? "11:50–13:00" : p.pTime, today);
     const twoLineTime = formatTwoLineTime(p.pTime);
 
     if (isNoon) {
