@@ -515,12 +515,10 @@
     color: #f7e4fc;
   }
 
-  .tag-cancelled {
+  .tag-cancelled .cancelled-text {
     opacity: 0.5;
     text-decoration: line-through;
   }
-  .cell.tag-cancelled.is-now { opacity: 1; color: #929e90 !important; }
-  .cell.tag-cancelled.break-after { opacity: 1; color: #929e90; }
   .cell.break-after { position: relative; z-index: 3; }
   .cell.break-after::after {
     content: ""; position: absolute; left: 7%; right: 7%; bottom: -5px;
@@ -1140,7 +1138,14 @@ function renderWeekData(weekData) {
       ].filter(Boolean).join(" ");
 
       cEl.className = cls;
-      cEl.textContent = formatCellText(rawVal);
+      if (cEl.classList.contains("tag-cancelled")) {
+        const cancelledText = document.createElement("span");
+        cancelledText.className = "cancelled-text";
+        cancelledText.textContent = formatCellText(rawVal);
+        cEl.appendChild(cancelledText);
+      } else {
+        cEl.textContent = formatCellText(rawVal);
+      }
       wg.appendChild(cEl);
     });
   });
@@ -1167,7 +1172,14 @@ function renderWeekData(weekData) {
       if (!raw) return;
       const card = document.createElement("div");
       card.className = "weekend-item " + classifyCell(raw);
-      card.textContent = formatCellText(raw);
+      if (card.classList.contains("tag-cancelled")) {
+        const cancelledText = document.createElement("span");
+        cancelledText.className = "cancelled-text";
+        cancelledText.textContent = formatCellText(raw);
+        card.appendChild(cancelledText);
+      } else {
+        card.textContent = formatCellText(raw);
+      }
       body.appendChild(card);
     });
 
