@@ -530,6 +530,9 @@
   }
   @keyframes break-glow { from { opacity: .7; } to { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .cell.break-after::after { animation: none; } }
+  .week-arrow-stack { opacity: 0; transition: opacity .18s ease; }
+  .week-nav.arrows-visible .week-arrow-stack { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .week-arrow-stack { transition: none; } }
 </style>
 </head>
 <body>
@@ -1316,6 +1319,25 @@ clockCenterWrapEl.addEventListener("dblclick", loadSchedule);
 clockCenterWrapEl.title = "點擊回到當週；雙擊立即更新";
 window.addEventListener("online", loadSchedule);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) loadSchedule(); });
+
+// Keep the arrow space reserved while hiding the controls after pointer exit.
+(() => {
+  const nav = document.querySelector('.week-nav');
+  if (!nav) return;
+  let hideTimer;
+  const show = () => {
+    clearTimeout(hideTimer);
+    nav.classList.add('arrows-visible');
+  };
+  const hide = () => {
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => nav.classList.remove('arrows-visible'), 1000);
+  };
+  nav.addEventListener('pointerenter', show);
+  nav.addEventListener('pointerleave', hide);
+  nav.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) show(); });
+  nav.addEventListener('focusout', e => { if (!nav.contains(e.relatedTarget) && !nav.matches(':hover')) hide(); });
+})();
 </script>
 </body>
 </html>
