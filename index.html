@@ -188,12 +188,15 @@
   }
 
   .week-nav { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
-  .week-arrow { display: grid; place-items: center; width: 26px; height: 34px; border: 0; border-radius: 7px; background: transparent; color: var(--accent); cursor: pointer; }
+  .week-arrow-stack { display: grid; grid-template-rows: 1fr 1fr; align-self: stretch; flex: 0 0 26px; }
+  .week-arrow { display: grid; place-items: center; width: 26px; min-height: 0; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--accent); cursor: pointer; }
   .week-arrow:hover, .week-arrow:focus-visible { background: rgba(130,224,173,.16); color: var(--clock-gold); }
   .week-arrow:disabled { opacity: .25; cursor: default; }
   .week-arrow svg { width: 13px; height: 13px; fill: currentColor; }
   .week-trigger {
-    text-align: right;
+    box-sizing: border-box;
+    flex: none;
+    text-align: center;
     font-size: 1.85rem;
     font-weight: 700;
     letter-spacing: 1.2px;
@@ -550,9 +553,11 @@
 
     <div class="week-right-area">
       <div class="week-nav">
-        <button type="button" class="week-arrow" id="prevWeek" aria-label="上一週" title="上一週"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 2 L4 8 L12 14 Z"/></svg></button>
-      <div class="week-trigger" id="weekTrigger" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false">第 15 週 · 12/7–12/13</div>
-        <button type="button" class="week-arrow" id="nextWeek" aria-label="下一週" title="下一週"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2 L12 8 L4 14 Z"/></svg></button>
+        <div class="week-trigger" id="weekTrigger" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false">第 15 週 · 12/7–12/13</div>
+        <div class="week-arrow-stack">
+          <button type="button" class="week-arrow" id="nextWeek" aria-label="下一週" title="下一週"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12 L8 4 L14 12 Z"/></svg></button>
+          <button type="button" class="week-arrow" id="prevWeek" aria-label="上一週" title="上一週"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4 L8 12 L14 4 Z"/></svg></button>
+        </div>
       </div>
       <div class="week-dropdown" id="weekDropdown" role="listbox"></div>
     </div>
@@ -628,6 +633,21 @@ const secondHand = document.getElementById("secondHand");
 const clockCenterEl = document.getElementById("clockCenter");
 const clockCenterWrapEl = document.getElementById("clockCenterWrap");
 const weekTriggerEl = document.getElementById("weekTrigger");
+// Measure the longest normal label using the existing font and padding.
+function sizeWeekTrigger() {
+  const probe = weekTriggerEl.cloneNode(false);
+  probe.removeAttribute("id");
+  probe.style.cssText = "position:absolute;visibility:hidden;width:max-content;pointer-events:none;";
+  probe.textContent = "第 88 週 · 12/28–12/28";
+  weekTriggerEl.parentElement.appendChild(probe);
+  const width = Math.ceil(probe.getBoundingClientRect().width);
+  probe.remove();
+  if (width > 0) weekTriggerEl.style.width = `${width}px`;
+}
+sizeWeekTrigger();
+if (document.fonts) document.fonts.ready.then(sizeWeekTrigger);
+window.addEventListener("resize", sizeWeekTrigger);
+
 const weekDropdownEl = document.getElementById("weekDropdown");
 const revertCountdownEl = document.getElementById("revertCountdown");
 
